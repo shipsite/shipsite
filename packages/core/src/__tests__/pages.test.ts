@@ -11,12 +11,17 @@ vi.mock('../config', () => ({
   getDefaultLocale: vi.fn(() => 'en'),
 }));
 
-// Mock content-collections (unused for the functions we test)
+const { docs } = vi.hoisted(() => ({ docs: [] as Record<string, unknown>[] }));
+
 vi.mock('content-collections', () => ({
-  allSitePages: [],
+  allSitePages: docs,
 }));
 
-import { isNoIndexPage, buildCanonicalUrl } from '../pages';
+import { isNoIndexPage, isHiddenPage, isExcludedFromIndex, buildCanonicalUrl } from '../pages';
+
+beforeEach(() => {
+  docs.length = 0;
+});
 
 // ─── isNoIndexPage ─────────────────────────────────────────────
 
@@ -42,6 +47,67 @@ describe('isNoIndexPage', () => {
 
   it('legal type takes precedence regardless of slug', () => {
     expect(isNoIndexPage({ slug: 'pricing', type: 'legal', content: 'pricing' })).toBe(true);
+  });
+
+  const draft = { slug: 'draft', type: 'page', content: 'draft' };
+
+  it('returns true for noindex in the default-locale doc', () => {
+    docs.push({ contentFolder: 'draft', locale: 'en', noindex: true });
+    expect(isNoIndexPage(draft)).toBe(true);
+  });
+
+  it('ignores noindex in other locales', () => {
+    docs.push(
+      { contentFolder: 'draft', locale: 'en' },
+      { contentFolder: 'draft', locale: 'de', noindex: true },
+    );
+    expect(isNoIndexPage(draft)).toBe(false);
+  });
+
+  it('ignores noindex of other pages', () => {
+    docs.push({ contentFolder: 'other', locale: 'en', noindex: true });
+    expect(isNoIndexPage(draft)).toBe(false);
+  });
+
+  it('keeps legal pages noindex when the doc says noindex: false', () => {
+    docs.push({ contentFolder: 'draft', locale: 'en', noindex: false });
+    expect(isNoIndexPage({ ...draft, type: 'legal' })).toBe(true);
+  });
+
+  it('returns false for hidden pages', () => {
+    docs.push({ contentFolder: 'draft', locale: 'en', hidden: true });
+    expect(isNoIndexPage(draft)).toBe(false);
+  });
+});
+
+// ─── isHiddenPage / isExcludedFromIndex ────────────────────────
+
+describe('isExcludedFromIndex', () => {
+  const page = { slug: 'draft', type: 'page', content: 'draft' };
+
+  it('excludes hidden pages', () => {
+    docs.push({ contentFolder: 'draft', locale: 'en', hidden: true });
+    expect(isHiddenPage(page)).toBe(true);
+    expect(isExcludedFromIndex(page)).toBe(true);
+  });
+
+  it('excludes noindex pages without hiding them', () => {
+    docs.push({ contentFolder: 'draft', locale: 'en', noindex: true });
+    expect(isHiddenPage(page)).toBe(false);
+    expect(isExcludedFromIndex(page)).toBe(true);
+  });
+
+  it('excludes legal pages', () => {
+    expect(isExcludedFromIndex({ ...page, type: 'legal' })).toBe(true);
+  });
+
+  it('keeps regular pages', () => {
+    docs.push(
+      { contentFolder: 'draft', locale: 'en' },
+      { contentFolder: 'draft', locale: 'de', hidden: true, noindex: true },
+    );
+    expect(isHiddenPage(page)).toBe(false);
+    expect(isExcludedFromIndex(page)).toBe(false);
   });
 });
 
