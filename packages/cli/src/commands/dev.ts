@@ -17,8 +17,9 @@ export async function dev() {
     env: { ...process.env, SHIPSITE_ROOT: rootDir },
   });
 
-  nextDev.on('close', (code) => {
-    process.exit(code || 0);
+  nextDev.on('close', (code, signal) => {
+    // Ctrl+C is the normal way to stop the dev server
+    process.exit(code ?? (signal === 'SIGINT' ? 0 : 1));
   });
 
   process.on('SIGINT', () => {

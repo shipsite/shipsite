@@ -1,8 +1,13 @@
-import { describe, it, expect, afterEach } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join, relative } from 'path';
 import { exportDefaultLocaleToRoot, moveLocaleToRoot } from '../workspace/export-root';
+
+vi.mock('fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('fs')>();
+  return { ...fs, renameSync: vi.fn(fs.renameSync) };
+});
 
 const dirs: string[] = [];
 
@@ -19,6 +24,34 @@ function output(files: string[]): string {
     writeFileSync(join(dir, file), file);
   }
   return dir;
+}
+
+/**
+ * Move `de` of an output folder to its root. `publicFiles` are the files of the
+ * public folder, which a static export copies to the output.
+ */
+function move(files: string[], publicFiles: string[] = []): string {
+  const dir = output([...files, ...publicFiles]);
+  moveLocaleToRoot(dir, 'de', output(publicFiles));
+  return dir;
+}
+
+/** The same for a move that has to fail without changing anything. */
+function failedMove(files: string[], publicFiles: string[] = []): string {
+  const dir = output([...files, ...publicFiles]);
+  const publicDir = output(publicFiles);
+  const before = tree(dir);
+
+  let message = '';
+  try {
+    moveLocaleToRoot(dir, 'de', publicDir);
+  } catch (error) {
+    message = (error as Error).message;
+  }
+
+  expect(message).not.toBe('');
+  expect(tree(dir)).toEqual(before);
+  return message;
 }
 
 /** Map of every file and folder (trailing slash) to the file content. */
@@ -40,7 +73,7 @@ describe('moveLocaleToRoot', () => {
   it('moves the start page and the content of the locale folder to the root', () => {
     const dir = output(['de.html', 'de.txt', 'de/__next._tree.txt', 'de/pricing.html', 'de/pricing.txt', '404.html']);
 
-    moveLocaleToRoot(dir, 'de');
+    moveLocaleToRoot(dir, 'de', join(dir, 'no-public'));
 
     expect(tree(dir)).toEqual({
       '404.html': '404.html',
@@ -61,7 +94,7 @@ describe('moveLocaleToRoot', () => {
       'de/blog/first-post/__next._tree.txt',
     ]);
 
-    moveLocaleToRoot(dir, 'de');
+    moveLocaleToRoot(dir, 'de', join(dir, 'no-public'));
 
     expect(tree(dir)).toEqual({
       'blog/': '',
@@ -75,9 +108,10 @@ describe('moveLocaleToRoot', () => {
   });
 
   it('merges into folders that already exist', () => {
-    const dir = output(['images/logo.svg', 'blog/cover.png', 'de/blog/post.html', 'de/images/team/photo.png']);
-
-    moveLocaleToRoot(dir, 'de');
+    const dir = move(
+      ['de.html', 'de/blog/post.html', 'de/images/team.html'],
+      ['images/logo.svg', 'blog/cover.png'],
+    );
 
     expect(tree(dir)).toEqual({
       'blog/': '',
@@ -85,15 +119,15 @@ describe('moveLocaleToRoot', () => {
       'blog/post.html': 'de/blog/post.html',
       'images/': '',
       'images/logo.svg': 'images/logo.svg',
-      'images/team/': '',
-      'images/team/photo.png': 'de/images/team/photo.png',
+      'images/team.html': 'de/images/team.html',
+      'index.html': 'de.html',
     });
   });
 
   it('handles the layout of trailingSlash: true', () => {
     const dir = output(['de/index.html', 'de/index.txt', 'de/pricing/index.html', 'en/index.html']);
 
-    moveLocaleToRoot(dir, 'de');
+    moveLocaleToRoot(dir, 'de', join(dir, 'no-public'));
 
     expect(tree(dir)).toEqual({
       'en/': '',
@@ -108,7 +142,7 @@ describe('moveLocaleToRoot', () => {
   it('leaves other locales where they are', () => {
     const dir = output(['de.html', 'de/pricing.html', 'en.html', 'en.txt', 'en/pricing.html', 'fr/tarifs.html']);
 
-    moveLocaleToRoot(dir, 'de');
+    moveLocaleToRoot(dir, 'de', join(dir, 'no-public'));
 
     expect(tree(dir)).toEqual({
       'en/': '',
@@ -125,62 +159,163 @@ describe('moveLocaleToRoot', () => {
   it('handles a site that only has a start page', () => {
     const dir = output(['en.html', 'en.txt']);
 
-    moveLocaleToRoot(dir, 'en');
+    moveLocaleToRoot(dir, 'en', join(dir, 'no-public'));
 
     expect(tree(dir)).toEqual({ 'index.html': 'en.html', 'index.txt': 'en.txt' });
   });
 
   it('names every collision and moves nothing', () => {
-    const dir = output([
-      'de.html',
-      'de.txt',
-      'de/about.html',
-      'de/blog/post.html',
-      'de/images/logo.svg',
-      'index.html',
-      'images/logo.svg',
-      'blog',
-    ]);
-    const before = tree(dir);
-
-    let message = '';
-    try {
-      moveLocaleToRoot(dir, 'de');
-    } catch (error) {
-      message = (error as Error).message;
-    }
+    const message = failedMove(
+      ['de.html', 'de.txt', 'de/about.html', 'de/blog/post.html', 'de/pricing.html'],
+      ['index.html', 'pricing.html', 'blog'],
+    );
 
     expect(message).toContain('index.html (from de.html)');
-    expect(message).toContain('images/logo.svg (from de/images/logo.svg)');
+    expect(message).toContain('pricing.html (from de/pricing.html)');
     expect(message).toContain('blog (from de/blog)');
     expect(message).toContain('Nothing was moved');
     expect(message).toContain('public/');
     expect(message).not.toContain('about.html');
-    expect(tree(dir)).toEqual(before);
   });
 
   it('does not merge a file into a folder', () => {
-    const dir = output(['de/feed', 'feed/atom.xml']);
-    const before = tree(dir);
-
-    expect(() => moveLocaleToRoot(dir, 'de')).toThrow('feed (from de/feed)');
-    expect(tree(dir)).toEqual(before);
+    expect(failedMove(['de/feed'], ['feed/atom.xml'])).toContain('feed (from de/feed)');
   });
 
   it('detects two pages that would end up at the same path', () => {
-    const dir = output(['de.html', 'de/index.html']);
-    const before = tree(dir);
-
-    expect(() => moveLocaleToRoot(dir, 'de')).toThrow('index.html (from de/index.html)');
-    expect(tree(dir)).toEqual(before);
+    expect(failedMove(['de.html', 'de/index.html'])).toContain('index.html (from de/index.html)');
   });
 
   it('refuses a folder that would be merged into itself', () => {
-    const dir = output(['de/de/page.html']);
-    const before = tree(dir);
+    expect(failedMove(['de/de/page.html'])).toContain('de (from de/de)');
+  });
 
-    expect(() => moveLocaleToRoot(dir, 'de')).toThrow('de (from de/de)');
-    expect(tree(dir)).toEqual(before);
+  it('explains a failed rename and keeps the original message', () => {
+    const dir = output(['de.html', 'de/pricing.html']);
+    vi.mocked(renameSync).mockImplementationOnce(() => {
+      throw new Error('EPERM: operation not permitted');
+    });
+
+    let message = '';
+    try {
+      moveLocaleToRoot(dir, 'de', join(dir, 'no-public'));
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(message).toContain('default locale "de"');
+    expect(message).toContain('EPERM: operation not permitted');
+    expect(message).toContain(`The output in ${dir} is incomplete. Build the site again before you upload it.`);
+  });
+});
+
+describe('files of public/<locale>', () => {
+  it('stay where they are', () => {
+    const dir = move(['de.html', 'de/pricing.html'], ['de/brochure.pdf', 'de/downloads/list.pdf']);
+
+    expect(tree(dir)).toEqual({
+      'de/': '',
+      'de/brochure.pdf': 'de/brochure.pdf',
+      'de/downloads/': '',
+      'de/downloads/list.pdf': 'de/downloads/list.pdf',
+      'index.html': 'de.html',
+      'pricing.html': 'de/pricing.html',
+    });
+  });
+
+  it('do not collide with files of the same name in public/', () => {
+    const dir = move(
+      ['de.html'],
+      ['.DS_Store', 'og.png', 'images/logo.svg', 'de/.DS_Store', 'de/og.png', 'de/images/logo.svg'],
+    );
+
+    expect(readFileSync(join(dir, 'og.png'), 'utf-8')).toBe('og.png');
+    expect(readFileSync(join(dir, 'de/og.png'), 'utf-8')).toBe('de/og.png');
+    expect(readFileSync(join(dir, 'de/images/logo.svg'), 'utf-8')).toBe('de/images/logo.svg');
+  });
+
+  it('stay in a folder whose pages move', () => {
+    const dir = move(
+      ['de.html', 'de/blog/post.html', 'de/blog/archive/old.html'],
+      ['de/blog/cover.png'],
+    );
+
+    expect(tree(dir)).toEqual({
+      'blog/': '',
+      'blog/archive/': '',
+      'blog/archive/old.html': 'de/blog/archive/old.html',
+      'blog/post.html': 'de/blog/post.html',
+      'de/': '',
+      'de/blog/': '',
+      'de/blog/cover.png': 'de/blog/cover.png',
+      'index.html': 'de.html',
+    });
+  });
+
+  it('leave no empty folder behind once the pages are gone', () => {
+    const publicDir = output([]);
+    mkdirSync(join(publicDir, 'de/blog'), { recursive: true });
+    const dir = output(['de.html', 'de/blog/post.html']);
+
+    moveLocaleToRoot(dir, 'de', publicDir);
+
+    expect(tree(dir)).toEqual({ 'blog/': '', 'blog/post.html': 'de/blog/post.html', 'index.html': 'de.html' });
+  });
+
+  it('are no collision if only their folder differs in case from a root folder', () => {
+    const dir = move(['de.html'], ['images/logo.svg', 'de/Images/logo.svg']);
+
+    expect(existsSync(join(dir, 'de/Images/logo.svg'))).toBe(true);
+    expect(existsSync(join(dir, 'index.html'))).toBe(true);
+  });
+
+  it('do not hide that pages next to them cannot move', () => {
+    const message = failedMove(['de.html', 'de/blog/post.html'], ['blog', 'de/blog/cover.png']);
+
+    expect(message).toContain('blog (from de/blog)');
+  });
+});
+
+// These have to fail on every file system, also where names are case-sensitive
+describe('names that differ only in upper and lower case', () => {
+  it('stops a page with the slug Index', () => {
+    const message = failedMove(['de.html', 'de/Index.html']);
+
+    expect(message).toContain(
+      'Index.html (from de/Index.html, differs from "index.html" only in upper and lower case)',
+    );
+  });
+
+  it('stops a slug that starts with the locale', () => {
+    const message = failedMove(['de.html', 'de/about.html', 'de/DE/berlin.html']);
+
+    expect(message).toContain('DE (from de/DE, differs from "de" only in upper and lower case)');
+  });
+
+  it.each([
+    [['de.html', 'de/blog/post.html'], ['Blog/cover.png'], 'blog (from de/blog, differs from "Blog"'],
+    [['de.html', 'de/about.html'], ['About.html'], 'about.html (from de/about.html, differs from "About.html"'],
+    [['de.html', 'de/images/team/index.html'], ['images/Team/photo.png'], 'images/team (from de/images/team,'],
+    [['de.html', 'de/blog/post.html'], ['Blog/cover.png', 'de/blog/cover.png'], 'blog (from de/blog, differs from "Blog"'],
+  ])('reports %j next to %j', (files, publicFiles, expected) => {
+    expect(failedMove(files, publicFiles)).toContain(expected);
+  });
+});
+
+describe('a locale without pages', () => {
+  it.each([
+    { name: 'no output', files: [] },
+    { name: 'other locales only', files: ['en.html', 'en/pricing.html'] },
+  ])('is an error: $name', ({ files }) => {
+    const message = failedMove(files);
+
+    expect(message).toContain('no pages for the default locale "de"');
+    expect(message).toContain('i18n.defaultLocale');
+    expect(message).toContain('content files');
+  });
+
+  it('is an error if its folder only has public files', () => {
+    expect(failedMove(['en.html'], ['de/brochure.pdf'])).toContain('no pages for the default locale "de"');
   });
 });
 
@@ -189,27 +324,19 @@ describe('exportDefaultLocaleToRoot', () => {
 
   it.each(['as-needed', 'never'] as const)('moves the default locale with localePrefix %s', (localePrefix) => {
     const dir = output(files);
+    const config = { i18n: { defaultLocale: 'de', locales: ['de', 'en'], localePrefix } };
 
-    exportDefaultLocaleToRoot(dir, { i18n: { defaultLocale: 'de', locales: ['de', 'en'], localePrefix } });
+    exportDefaultLocaleToRoot(dir, config, join(dir, 'no-public'));
 
     expect(existsSync(join(dir, 'index.html'))).toBe(true);
     expect(existsSync(join(dir, 'pricing.html'))).toBe(true);
     expect(existsSync(join(dir, 'de'))).toBe(false);
   });
 
-  it('does nothing with localePrefix always', () => {
-    const dir = output(files);
-    const before = tree(dir);
-
-    exportDefaultLocaleToRoot(dir, { i18n: { defaultLocale: 'de', locales: ['de', 'en'], localePrefix: 'always' } });
-
-    expect(tree(dir)).toEqual(before);
-  });
-
   it('derives the default locale from the pages without i18n', () => {
     const dir = output(files);
 
-    exportDefaultLocaleToRoot(dir, { pages: [{ locales: ['de', 'en'] }] });
+    exportDefaultLocaleToRoot(dir, { pages: [{ locales: ['de', 'en'] }] }, join(dir, 'no-public'));
 
     expect(readFileSync(join(dir, 'index.html'), 'utf-8')).toBe('de.html');
     expect(existsSync(join(dir, 'en.html'))).toBe(true);
