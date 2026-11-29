@@ -1,5 +1,6 @@
 import { join } from 'path';
 import { existsSync, writeFileSync } from 'fs';
+import { isStaticExport } from '../static-export.js';
 import type { GeneratorContext } from '../types.js';
 
 export function generateNextConfig(ctx: GeneratorContext): void {
@@ -15,7 +16,7 @@ export function generateNextConfig(ctx: GeneratorContext): void {
     ? `import userConfig from '${userConfigImportPath}';\n`
     : '';
   const userConfigSpread = userNextConfig ? '  ...userConfig,\n' : '';
-  const isExport = process.env.SHIPSITE_OUTPUT === 'export';
+  const isExport = isStaticExport(ctx.mode);
   const distDirLine = ctx.mode === 'build' ? "  distDir: '../.next',\n" : '';
   const outputLine = isExport ? "  output: 'export',\n" : '';
 
