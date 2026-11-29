@@ -22,6 +22,38 @@ jobs:
       - name: Build & unit tests
         run: npx turbo build test --filter='./packages/*'
 
+      - name: Integration test (404 page and metadata)
+        run: |
+          cd packages/cli/test-fixtures/notfound-site
+          rm -rf .shipsite .next
+
+          node ../../dist/index.js build
+
+          # The project's NotFound is the 404 page, once, inside its Layout
+          NOT_FOUND=.next/server/app/_not-found.html
+          grep -q '<div data-layout="de"><h1>Diese Seite gibt es nicht</h1></div>' "$NOT_FOUND"
+          HTML_TAGS=$(grep -o '<html' "$NOT_FOUND" | wc -l)
+          if [ "$HTML_TAGS" -ne 1 ]; then
+            echo "ERROR: Expected one <html> in the 404 page, got $HTML_TAGS"
+            exit 1
+          fi
+
+          # noindex of the default locale also covers the page that shows its content in another one
+          for PAGE in de/secret en/secret; do
+            grep -q '<meta name="robots" content="noindex, follow"/>' ".next/server/app/$PAGE.html"
+          done
+          if grep -q 'content="noindex' .next/server/app/de.html; then
+            echo "ERROR: The start page must not be noindex"
+            exit 1
+          fi
+
+          # ogImage is the share image, also where the frontmatter image is an SVG
+          for PAGE in de en de/secret; do
+            grep -q '<meta property="og:image" content="https://example.com/share.png"/>' ".next/server/app/$PAGE.html"
+          done
+
+          echo "404 and metadata test passed"
+
       - name: Integration test (full site build)
         run: |
           cd examples/minimal

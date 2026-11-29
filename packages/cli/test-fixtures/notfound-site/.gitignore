@@ -1,0 +1,6 @@
+# Written by `shipsite build`
+.claude/
+.cursor/
+.github/
+.windsurf/
+CLAUDE.md
