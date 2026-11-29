@@ -20,6 +20,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "test": "vitest run",
     "clean": "rm -rf dist"
   },
   "dependencies": {
@@ -27,6 +28,9 @@
   },
   "devDependencies": {
     "typescript": "^7.0.2",
-    "@types/node": "^20.19.43"
+    "@types/node": "^20.19.43",
+    "@types/semver": "^7.8.0",
+    "semver": "^7.8.6",
+    "vitest": "^5.1.2"
   }
 }

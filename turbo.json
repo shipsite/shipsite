@@ -28,6 +28,15 @@
         "../create-shipsite/package.json"
       ]
     },
+    "create-shipsite#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../core/package.json",
+        "../components/package.json",
+        "../../examples/minimal/package.json"
+      ]
+    },
     "lint": {},
     "clean": {
       "cache": false
