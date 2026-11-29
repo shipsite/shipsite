@@ -1,5 +1,5 @@
 import { join } from 'path';
-import { existsSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 import type { GeneratorContext } from '../types.js';
 
 function buildAnalytics(ctx: GeneratorContext) {
@@ -79,6 +79,59 @@ function buildAnalytics(ctx: GeneratorContext) {
   }
 
   return { analyticsImports, analyticsHeadComponents, analyticsBodyComponents };
+}
+
+// `export default ...`, `export { Name as default }` or `export { default } from ...`
+const DEFAULT_EXPORT =
+  /^\s*export\s+default\b|\bexport\s*\{(?:[^}]*,)?\s*(?:[\w$]+\s+as\s+default|default)\s*(?:,[^}]*)?\}/m;
+
+function findComponent(ctx: GeneratorContext, name: string): string | undefined {
+  return ['tsx', 'jsx']
+    .map((ext) => join(ctx.rootDir, 'components', `${name}.${ext}`))
+    .find((file) => existsSync(file));
+}
+
+function generateRootNotFound(ctx: GeneratorContext): string {
+  const defaultLocale = ctx.config.i18n?.defaultLocale || 'en';
+  const notFoundFile = ctx.config.template === 'custom' ? findComponent(ctx, 'NotFound') : undefined;
+
+  if (!notFoundFile || !DEFAULT_EXPORT.test(readFileSync(notFoundFile, 'utf-8'))) {
+    return `export default function NotFound() {
+  return (
+    <html lang="${defaultLocale}">
+      <body>
+        <h1>404 — Page Not Found</h1>
+      </body>
+    </html>
+  );
+}
+`;
+  }
+
+  const hasCustomLayout = !!findComponent(ctx, 'Layout');
+  const layoutImport = hasCustomLayout
+    ? `import Layout from '../../../components/Layout';\n`
+    : '';
+  const notFound = `<NotFound locale="${defaultLocale}" />`;
+  const bodyContent = hasCustomLayout
+    ? `        <Layout locale="${defaultLocale}">
+          ${notFound}
+        </Layout>`
+    : `        ${notFound}`;
+
+  return `${layoutImport}import NotFound from '../../../components/NotFound';
+import '../styles/globals.css';
+
+export default function RootNotFound() {
+  return (
+    <html lang="${defaultLocale}" suppressHydrationWarning>
+      <body>
+${bodyContent}
+      </body>
+    </html>
+  );
+}
+`;
 }
 
 function generateShipSiteLocaleLayout(ctx: GeneratorContext, analytics: ReturnType<typeof buildAnalytics>): string {
@@ -216,8 +269,7 @@ function generateCustomLocaleLayout(ctx: GeneratorContext, analytics: ReturnType
   },`;
   }
 
-  const hasCustomLayout = existsSync(join(ctx.rootDir, 'components', 'Layout.tsx'))
-    || existsSync(join(ctx.rootDir, 'components', 'Layout.jsx'));
+  const hasCustomLayout = !!findComponent(ctx, 'Layout');
 
   const layoutImport = hasCustomLayout
     ? `import Layout from '../../../../components/Layout';\n`
@@ -271,7 +323,6 @@ ${bodyContent}${analytics.analyticsBodyComponents}
 }
 
 export function generateLayout(ctx: GeneratorContext): void {
-  const defaultLocale = ctx.config.i18n?.defaultLocale || 'en';
   const analytics = buildAnalytics(ctx);
   const isCustom = ctx.config.template === 'custom';
 
@@ -291,16 +342,7 @@ export function generateLayout(ctx: GeneratorContext): void {
   // the [locale] segment (e.g. invalid locale prefix).
   writeFileSync(
     join(ctx.srcDir, 'app', 'not-found.tsx'),
-    `export default function NotFound() {
-  return (
-    <html lang="${defaultLocale}">
-      <body>
-        <h1>404 — Page Not Found</h1>
-      </body>
-    </html>
-  );
-}
-`,
+    generateRootNotFound(ctx),
   );
 
   // Locale layout — depends on template mode
