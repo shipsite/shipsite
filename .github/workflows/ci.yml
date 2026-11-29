@@ -51,3 +51,19 @@ jobs:
           fi
 
           echo "Integration test passed"
+
+      - name: Integration test (static export)
+        run: |
+          cd examples/minimal
+          rm -rf .shipsite .next
+
+          SHIPSITE_OUTPUT=export node ../../packages/cli/dist/index.js build
+
+          for FILE in index.html blog/getting-started.html sitemap.xml robots.txt; do
+            if [ ! -f ".next/$FILE" ]; then
+              echo "ERROR: Missing .next/$FILE"
+              exit 1
+            fi
+          done
+
+          echo "Static export test passed"

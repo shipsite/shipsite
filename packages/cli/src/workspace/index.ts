@@ -14,15 +14,14 @@ import { generateProjectFiles } from './generators/project-files.js';
 import { generateAiConfig } from './generators/ai-config.js';
 import { generateLlmsTxt } from './generators/llms-txt.js';
 import { syncDependencies } from './sync-dependencies.js';
+import { resolveI18n } from './i18n-config.js';
 import type { GeneratorContext } from './types.js';
 
 export function generateWorkspace({ rootDir, mode }: { rootDir: string; mode: 'dev' | 'build' }): void {
   const config = JSON.parse(readFileSync(join(rootDir, 'shipsite.json'), 'utf-8'));
 
-  // Derive i18n config from pages if not explicitly set
   if (!config.i18n) {
-    const locales = [...new Set((config.pages || []).flatMap((p: { locales?: string[] }) => p.locales || ['en']))];
-    config.i18n = { defaultLocale: locales[0] || 'en', locales, localePrefix: 'as-needed' };
+    config.i18n = resolveI18n(config);
   }
 
   const shipSiteDir = join(rootDir, '.shipsite');
