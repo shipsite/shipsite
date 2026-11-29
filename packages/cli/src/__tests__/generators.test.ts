@@ -6,6 +6,7 @@ import { transformSync } from 'esbuild';
 import { generateAiConfig } from '../workspace/generators/ai-config';
 import { generateLayout } from '../workspace/generators/layout';
 import { generatePage } from '../workspace/generators/page';
+import { generateProjectFiles } from '../workspace/generators/project-files';
 import { PLACEHOLDER_IMAGE } from '../placeholder-image';
 import type { GeneratorContext } from '../workspace/types';
 
@@ -204,6 +205,16 @@ describe('generated root not-found page', () => {
     );
 
     expect(source).toBe(plain);
+  });
+});
+
+describe('generated tsconfig', () => {
+  it('checks all types again in every build', () => {
+    const ctx = project();
+    generateProjectFiles(ctx);
+    const tsconfig = JSON.parse(readFileSync(join(ctx.shipSiteDir, 'tsconfig.json'), 'utf-8'));
+    // Must be set: Next.js adds `incremental: true` to a tsconfig that does not say
+    expect(tsconfig.compilerOptions.incremental).toBe(false);
   });
 });
 
