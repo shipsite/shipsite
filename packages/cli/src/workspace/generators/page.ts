@@ -86,7 +86,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!pageConfig) return {};
 
   // Also needed if this locale has no content and shows that of the default locale
-  const robots = isNoIndexPage(pageConfig) ? { robots: { index: false, follow: true } } : {};
+  const noIndex = { index: false, follow: true };
+  const robots = isNoIndexPage(pageConfig) ? { robots: noIndex } : {};
 
   try {
     const { frontmatter } = await getPageContent(pageConfig.content, locale, AllComponents);
@@ -101,7 +102,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return {
       title: slugPath === '' ? { absolute: frontmatter.title } : frontmatter.title,
       description: frontmatter.description,
-      ...robots,
+      // Each locale can ask for it too. The cast also compiles with an older core.
+      ...((frontmatter as { noindex?: boolean }).noindex ? { robots: noIndex } : robots),
       alternates: { canonical: canonicalUrl, languages },
       openGraph: {
         title: frontmatter.title,

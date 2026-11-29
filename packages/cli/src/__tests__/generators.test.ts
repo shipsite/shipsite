@@ -52,8 +52,12 @@ function load(source: string, modules: Record<string, unknown>): Record<string, 
       esModuleInterop: true,
     },
   });
-  const element = (type: unknown, props: object) => ({ type, props });
-  const all: Record<string, unknown> = { 'react/jsx-runtime': { jsx: element, jsxs: element }, ...modules };
+  const jsx = (type: unknown, props: object) => ({ type, props });
+  const all: Record<string, unknown> = {
+    react: { isValidElement: (value: any) => value?.$$typeof === element },
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    ...modules,
+  };
   const exports = {};
   new Function('require', 'exports', outputText)((name: string) => {
     if (!(name in all)) throw new Error(`Unexpected import: ${name}`);
@@ -62,12 +66,18 @@ function load(source: string, modules: Record<string, unknown>): Record<string, 
   return exports;
 }
 
+// How React marks its objects
+const memo = Symbol.for('react.memo');
+const element = Symbol.for('react.transitional.element');
+const clientReference = Symbol.for('react.client.reference');
+
 /** The elements of a generated page as HTML, without a dependency on React. */
 function render(node: any): string {
   if (typeof node !== 'object' || node === null) return node ? String(node) : '';
   if (Array.isArray(node)) return node.map(render).join('');
   const { children, ...props } = node.props;
   if (typeof node.type === 'function') return render(node.type(node.props));
+  if (node.type.$$typeof === memo) return render(node.type.type(node.props));
   const attributes = Object.entries(props)
     .filter(([, value]) => typeof value === 'string')
     .map(([name, value]) => ` ${name}="${value}"`)
@@ -143,15 +153,28 @@ describe('generated root not-found page', () => {
     ]);
   });
 
-  it('shows the default export once, inside the Layout, with the default locale', () => {
-    const html = notFoundHtml({
-      default: ({ locale }: { locale: string }) => ({ type: 'h1', props: { children: `Missing ${locale}` } }),
-    });
+  const Missing = ({ locale }: { locale: string }) => ({ type: 'h1', props: { children: `Missing ${locale}` } });
+
+  it.each([
+    ['a function', Missing],
+    ['an object marked by React, such as memo', { $$typeof: memo, type: Missing }],
+  ])('shows a default export that is %s once, inside the Layout, with the default locale', (_, component) => {
+    const html = notFoundHtml({ default: component });
 
     expect(html).toBe('<html lang="de"><body><main lang="de"><h1>Missing de</h1></main></body></html>');
   });
 
-  it.each([{}, { NotFound: () => null }])('is the plain page if the file exports %o', (notFoundModule) => {
+  it.each([
+    ['nothing', {}],
+    ['only a named export', { NotFound: Missing }],
+    // CommonJS: the default export is `module.exports`
+    ['an empty object', { default: {} }],
+    ['an object with other keys', { default: { helper: Missing } }],
+    ['a string', { default: 'text' }],
+    ['an element', { default: { $$typeof: element, type: 'h1', props: {} } }],
+    // A 'use client' file in CommonJS: every property looks like a component
+    ['one client reference for the whole file', { $$typeof: clientReference, default: Missing }],
+  ])('is the plain page if the file exports %s', (_, notFoundModule) => {
     expect(notFoundHtml(notFoundModule)).toBe(plainHtml);
   });
 
@@ -205,6 +228,9 @@ describe('generated AI instructions', () => {
 
     expect(line).toContain('Next includes it in every page');
     expect(line).toContain('`headers()` or `cookies()`');
+    expect(line).toContain('Next also includes the `Layout` of the 404 page in every page');
+    expect(line).toContain('no route params (`useParams()` is empty)');
+    expect(line).toContain('`Layout.tsx` must not depend on them');
   });
 });
 
@@ -214,10 +240,12 @@ describe('generated page metadata', () => {
     image?: string;
     ogImage?: string;
     noindex?: boolean;
+    /** `noindex` in the front matter of the requested locale */
+    ownNoindex?: boolean;
     missing?: boolean;
   }
 
-  async function metadata({ template = 'custom', image, ogImage, noindex = false, missing = false }: Case) {
+  async function metadata({ template = 'custom', image, ogImage, noindex = false, ownNoindex, missing = false }: Case) {
     const ctx = project({}, template);
     generatePage(ctx);
     const source = readFileSync(join(ctx.srcDir, 'app', '[locale]', '[[...slug]]', 'page.tsx'), 'utf-8');
@@ -228,7 +256,7 @@ describe('generated page metadata', () => {
       '@shipsite.dev/core/mdx': {
         getPageContent: async () => {
           if (missing) throw new Error('Missing content');
-          return { frontmatter: { title: 'Title', description: 'Description', image } };
+          return { frontmatter: { title: 'Title', description: 'Description', image, noindex: ownNoindex } };
         },
       },
       '@shipsite.dev/core/pages': {
@@ -251,6 +279,14 @@ describe('generated page metadata', () => {
 
   it.each([false, true])('adds no robots value to other pages (content missing: %s)', async (missing) => {
     expect(await metadata({ missing })).not.toHaveProperty('robots');
+  });
+
+  it('adds the robots value if only the requested locale says noindex', async () => {
+    expect((await metadata({ ownNoindex: true })).robots).toEqual(robots);
+  });
+
+  it('keeps the robots value of a noindex page if the requested locale says nothing', async () => {
+    expect((await metadata({ noindex: true, ownNoindex: false })).robots).toEqual(robots);
   });
 
   it.each([

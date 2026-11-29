@@ -90,11 +90,14 @@ function getDefaultLocaleDoc(page: PageConfig) {
 
 /**
  * Check if a page asks search engines not to index it, because of its type,
- * its slug, or `noindex` in the default-locale content doc.
+ * its slug, or `noindex` in the default-locale content doc. A page without such
+ * a doc is excluded if any of its docs says `noindex`.
  */
 export function isNoIndexPage(page: PageConfig): boolean {
   if (noIndexTypes.has(page.type) || noIndexSlugs.has(page.slug)) return true;
-  return getDefaultLocaleDoc(page)?.noindex === true;
+  const defaultDoc = getDefaultLocaleDoc(page);
+  const docs = defaultDoc ? [defaultDoc] : allSitePages.filter((d) => d.contentFolder === page.content);
+  return docs.some((doc) => doc.noindex === true);
 }
 
 /**

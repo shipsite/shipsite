@@ -65,6 +65,23 @@ describe('isNoIndexPage', () => {
     expect(isNoIndexPage(draft)).toBe(false);
   });
 
+  it('returns true if any doc says noindex and there is none for the default locale', () => {
+    docs.push(
+      { contentFolder: 'draft', locale: 'fr' },
+      { contentFolder: 'draft', locale: 'de', noindex: true },
+    );
+    expect(isNoIndexPage(draft)).toBe(true);
+    expect(isExcludedFromIndex(draft)).toBe(true);
+  });
+
+  it('returns false without a default-locale doc if no doc says noindex', () => {
+    docs.push(
+      { contentFolder: 'other', locale: 'de', noindex: true },
+      { contentFolder: 'draft', locale: 'de' },
+    );
+    expect(isNoIndexPage(draft)).toBe(false);
+  });
+
   it('ignores noindex of other pages', () => {
     docs.push({ contentFolder: 'other', locale: 'en', noindex: true });
     expect(isNoIndexPage(draft)).toBe(false);

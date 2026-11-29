@@ -17,6 +17,7 @@ export interface PageFrontmatter {
   featured?: boolean;
   author?: string;
   excerpt?: string;
+  noindex?: boolean;
 }
 
 export async function getPageContent(
@@ -116,6 +117,7 @@ export async function getPageContent(
     readingTime: page.readingTime || undefined,
     featured: page.featured || undefined,
     author: page.author || undefined,
+    noindex: page.noindex || undefined,
   };
 
   return { content, frontmatter };
