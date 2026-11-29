@@ -149,6 +149,47 @@ describe('shipsite build', () => {
   });
 });
 
+describe('shipsite build without content in the default locale', () => {
+  function writePages(...locales: string[]): void {
+    const i18n = { defaultLocale: 'fr', locales: ['fr', 'en'] };
+    const pages = [
+      { slug: '', content: 'landing', locales: ['en'] },
+      { slug: 'pricing', content: 'pricing', locales },
+    ];
+    write('shipsite.json', JSON.stringify({ name: 'Example', i18n, pages }));
+    write('content/landing/en.mdx');
+    for (const locale of locales) write(`content/pricing/${locale}.mdx`);
+  }
+
+  it('stops a static export before Next.js starts', async () => {
+    vi.stubEnv('SHIPSITE_OUTPUT', 'export');
+    writePages('en');
+
+    await expect(build()).rejects.toMatchObject({ code: 1 });
+
+    expect(errors.join('\n')).toContain('default locale "fr"');
+    expect(errors.join('\n')).toContain('i18n.defaultLocale');
+    expect(errors.join('\n')).toContain('content files');
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it('allows a static export if one page has it', async () => {
+    vi.stubEnv('SHIPSITE_OUTPUT', 'export');
+    writePages('en', 'fr');
+    await build();
+
+    expect(spawn).toHaveBeenCalled();
+  });
+
+  it('allows a normal build', async () => {
+    vi.stubEnv('SHIPSITE_OUTPUT', '');
+    writePages('en');
+    await build();
+
+    expect(spawn).toHaveBeenCalled();
+  });
+});
+
 describe('shipsite dev', () => {
   it.each([
     [0, null, 0],

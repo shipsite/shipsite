@@ -44,6 +44,19 @@ export async function build() {
     process.exit(1);
   }
 
+  const { defaultLocale } = resolveI18n(config);
+  const pages: { content: string }[] = config.pages || [];
+  const hasDefaultContent = pages.some((page) =>
+    existsSync(join(rootDir, 'content', page.content, `${defaultLocale}.mdx`)),
+  );
+  if (isStaticExport('build') && pages.length > 0 && !hasDefaultContent) {
+    console.error(
+      `\n  No page has content in the default locale "${defaultLocale}", so a static export would\n` +
+        '  have no start page. Check i18n.defaultLocale in shipsite.json and the content files.',
+    );
+    process.exit(1);
+  }
+
   const shipSiteDir = await prepareWorkspace(rootDir, 'build');
 
   console.log('\n  Running next build...\n');

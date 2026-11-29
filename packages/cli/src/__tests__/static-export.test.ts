@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import ts from 'typescript';
 import { isStaticExport } from '../workspace/static-export';
 import { generateWorkspace } from '../workspace/index';
@@ -18,7 +18,10 @@ function generate(mode: 'dev' | 'build', files: Record<string, string> = {}) {
   const rootDir = mkdtempSync(join(tmpdir(), 'shipsite-workspace-'));
   dirs.push(rootDir);
   mkdirSync(join(rootDir, 'content'));
-  for (const [file, source] of Object.entries(files)) writeFileSync(join(rootDir, file), source);
+  for (const [file, source] of Object.entries(files)) {
+    mkdirSync(dirname(join(rootDir, file)), { recursive: true });
+    writeFileSync(join(rootDir, file), source);
+  }
   writeFileSync(
     join(rootDir, 'shipsite.json'),
     JSON.stringify({ name: 'Example', url: 'https://example.com', template: 'custom', pages: [] }),
@@ -28,6 +31,7 @@ function generate(mode: 'dev' | 'build', files: Record<string, string> = {}) {
   const read = (file: string) => readFileSync(join(rootDir, '.shipsite', file), 'utf-8');
   return {
     read,
+    has: (file: string) => existsSync(join(rootDir, '.shipsite', file)),
     hasProxy: existsSync(join(rootDir, '.shipsite', 'src', 'proxy.ts')),
     nextConfig: read('next.config.ts'),
   };
@@ -108,6 +112,52 @@ describe('generated workspace', () => {
     expect(workspace.read('src/app/sitemap.ts')).toContain("export const dynamic = 'force-static';");
     expect(workspace.read('src/app/robots.ts')).toContain("export const dynamic = 'force-static';");
   });
+});
+
+describe('files that a project can bring in public/', () => {
+  const routes = {
+    'robots.txt': 'src/app/robots.ts',
+    'sitemap.xml': 'src/app/sitemap.ts',
+    'llms.txt': 'src/app/llms.txt/route.ts',
+    'llms-full.txt': 'src/app/llms-full.txt/route.ts',
+  };
+  const modes = [
+    ['dev', ''],
+    ['build', ''],
+    ['build', 'export'],
+  ] as const;
+
+  /** The names of the files whose route was generated. */
+  function generated(mode: 'dev' | 'build', files: Record<string, string>): string[] {
+    const workspace = generate(mode, files);
+    return Object.entries(routes)
+      .filter(([, route]) => workspace.has(route))
+      .map(([name]) => name);
+  }
+
+  it.each(modes)('are all generated without own files (%s, SHIPSITE_OUTPUT=%j)', (mode, value) => {
+    vi.stubEnv('SHIPSITE_OUTPUT', value);
+
+    expect(generated(mode, { 'public/favicon.ico': '' })).toEqual(Object.keys(routes));
+  });
+
+  describe.each(Object.keys(routes))('public/%s', (name) => {
+    it.each(modes)('replaces the generated one (%s, SHIPSITE_OUTPUT=%j)', (mode, value) => {
+      vi.stubEnv('SHIPSITE_OUTPUT', value);
+
+      expect(generated(mode, { [`public/${name}`]: 'own' })).toEqual(
+        Object.keys(routes).filter((other) => other !== name),
+      );
+    });
+  });
+
+  // Server mode only serves a file of public/ at its exact address
+  it.each(['public/Robots.txt', 'public/de/robots.txt', 'public/robots.txt/notes', 'robots.txt'])(
+    'keeps the generated one next to %s',
+    (file) => {
+      expect(generated('build', { [file]: 'own' })).toEqual(Object.keys(routes));
+    },
+  );
 });
 
 describe("output: 'export' in the project's next.config", () => {
