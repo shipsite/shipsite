@@ -124,7 +124,7 @@ ${plainPage}
         </Layout>`
     : `        ${notFound}`;
 
-  return `import type { ComponentType } from 'react';
+  return `import { isValidElement, type ComponentType } from 'react';
 ${layoutImport}// A namespace import also builds if the file has no default export. A file without
 // any export is not a module for TypeScript, which @ts-ignore allows. The path goes
 // through the .shipsite link: otherwise TypeScript sees such a file twice.
@@ -132,9 +132,14 @@ ${layoutImport}// A namespace import also builds if the file has no default expo
 import * as NotFoundModule from '../../components/NotFound';
 import '../styles/globals.css';
 
-const { default: NotFound } = NotFoundModule as unknown as {
-  default?: ComponentType<{ locale: string }>;
-};
+const file = NotFoundModule as unknown as { default?: any };
+// A 'use client' file without ES module syntax arrives as one client reference, and the
+// server cannot tell whether it has a default export.
+const exported = '$$typeof' in file ? undefined : file.default;
+// A component is a function, or an object that React marks, such as memo. Without
+// "type": "module", a file without exports is CommonJS, and its default export is {}.
+const NotFound: ComponentType<{ locale: string }> | undefined =
+  typeof exported === 'function' || (exported?.$$typeof && !isValidElement(exported)) ? exported : undefined;
 
 export default function RootNotFound() {
   if (!NotFound) {
