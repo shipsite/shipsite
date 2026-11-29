@@ -3,9 +3,9 @@ import { readFileSync } from 'fs';
 import { execSync } from 'child_process';
 
 /** Dependencies required by analytics features */
-const ANALYTICS_DEPS: Record<string, { pkg: string; version: string }> = {
-  vercel: { pkg: '@vercel/analytics', version: '^1.5.0' },
-  googleTagManager: { pkg: '@next/third-parties', version: '^15.0.0' },
+export const ANALYTICS_DEPS: Record<string, { pkg: string; version: string }> = {
+  vercel: { pkg: '@vercel/analytics', version: '^2.0.1' },
+  googleTagManager: { pkg: '@next/third-parties', version: '^16.4.6' },
 };
 
 /**
