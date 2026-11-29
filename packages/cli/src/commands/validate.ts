@@ -1,6 +1,6 @@
 import { join, relative } from 'path';
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 import { validateLinks } from './validate-links.js';
 import { validateA11y, type A11yResult } from './validate-a11y.js';
 
@@ -34,7 +34,7 @@ function parseFrontmatter(source: string): Record<string, string> | null {
   if (!match) return null;
 
   try {
-    const parsed = yaml.load(match[1]);
+    const parsed = load(match[1]);
     if (typeof parsed !== 'object' || parsed === null) return null;
     // Coerce all values to strings for validation
     const data: Record<string, string> = {};
