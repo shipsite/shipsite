@@ -10,6 +10,9 @@ import { generateProjectFiles } from './scaffold.js';
 const require = createRequire(import.meta.url);
 const { version: ownVersion } = require('../package.json');
 
+const DEFAULT_NAME = 'my-website';
+const DEFAULT_COLOR = '#059669';
+
 /** Fetch the latest published version of @shipsite.dev/cli from npm. */
 function getLatestVersion(): string {
   try {
@@ -23,12 +26,13 @@ async function main() {
   console.log();
   p.intro(`Create a new ShipSite project (v${ownVersion})`);
 
+  // Enter on an empty field takes the placeholder, so each text prompt needs both
   const projectName = (await p.text({
     message: 'Project name',
-    placeholder: 'my-website',
+    placeholder: DEFAULT_NAME,
+    defaultValue: DEFAULT_NAME,
     validate: (value) => {
-      if (!value) return 'Project name is required';
-      if (existsSync(resolve(value))) return 'Directory already exists';
+      if (existsSync(resolve(value || DEFAULT_NAME))) return 'Directory already exists';
     },
   })) as string;
 
@@ -51,12 +55,13 @@ async function main() {
     process.exit(0);
   }
 
-  let primaryColor = '#059669';
+  let primaryColor = DEFAULT_COLOR;
   if (templateChoice === 'shipsite') {
     primaryColor = (await p.text({
       message: 'Primary color (hex)',
-      placeholder: '#059669',
-      initialValue: '#059669',
+      placeholder: DEFAULT_COLOR,
+      defaultValue: DEFAULT_COLOR,
+      initialValue: DEFAULT_COLOR,
     })) as string;
 
     if (p.isCancel(primaryColor)) {
