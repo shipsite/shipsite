@@ -1,5 +1,6 @@
 import { join } from 'path';
 import { writeFileSync } from 'fs';
+import { ANALYTICS_DEPS } from '../sync-dependencies.js';
 import type { GeneratorContext } from '../types.js';
 
 export function generateProjectFiles(ctx: GeneratorContext): void {
@@ -49,11 +50,10 @@ export function generateProjectFiles(ctx: GeneratorContext): void {
     type: 'module',
   };
   const deps: Record<string, string> = {};
-  if (ctx.config.analytics?.vercel) {
-    deps['@vercel/analytics'] = '^1.5.0';
-  }
-  if (ctx.config.analytics?.googleTagManager) {
-    deps['@next/third-parties'] = '^15.0.0';
+  for (const [key, dep] of Object.entries(ANALYTICS_DEPS)) {
+    if (ctx.config.analytics?.[key]) {
+      deps[dep.pkg] = dep.version;
+    }
   }
   if (Object.keys(deps).length > 0) {
     pkg.dependencies = deps;
