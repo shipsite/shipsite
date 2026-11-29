@@ -4,6 +4,8 @@ Thanks for your interest in contributing! Here's how to get started.
 
 ## Development Setup
 
+You need Node.js 22.12 or newer: the test runner does not start on older versions.
+
 ```bash
 git clone https://github.com/shipsite/shipsite.git
 cd shipsite
@@ -36,6 +38,10 @@ packages/
 examples/
   minimal/      — Minimal example site (used for integration tests)
 ```
+
+## Versions of New Projects
+
+`packages/create-shipsite/src/versions.ts` names the package versions that new projects get. When you update a package in `core`, `components` or the example, update it there too: a test fails otherwise.
 
 ## Making Changes
 
