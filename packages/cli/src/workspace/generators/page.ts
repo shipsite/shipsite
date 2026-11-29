@@ -1,5 +1,6 @@
 import { join } from 'path';
 import { existsSync, writeFileSync } from 'fs';
+import { PLACEHOLDER_IMAGE } from '../../placeholder-image.js';
 import type { GeneratorContext } from '../types.js';
 
 export function generatePage(ctx: GeneratorContext): void {
@@ -84,17 +85,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const pageConfig = getPageBySlug(slugPath, locale);
   if (!pageConfig) return {};
 
+  // Also needed if this locale has no content and shows that of the default locale
+  const robots = isNoIndexPage(pageConfig) ? { robots: { index: false, follow: true } } : {};
+
   try {
     const { frontmatter } = await getPageContent(pageConfig.content, locale, AllComponents);
     const canonicalUrl = buildCanonicalUrl(locale, slugPath);
     const config = getConfig();
     const languages = getAlternateUrls(pageConfig);
-    const image = frontmatter.image || config.ogImage;
+    // Social networks cannot show an SVG, and the placeholder of a new article is no image
+    const image = [frontmatter.image, config.ogImage].find(
+      (src) => src && src !== '${PLACEHOLDER_IMAGE}' && !/\\.svg($|[?#])/i.test(src),
+    );
 
     return {
       title: slugPath === '' ? { absolute: frontmatter.title } : frontmatter.title,
       description: frontmatter.description,
-      ...(isNoIndexPage(pageConfig) && { robots: { index: false, follow: true } }),
+      ...robots,
       alternates: { canonical: canonicalUrl, languages },
       openGraph: {
         title: frontmatter.title,
@@ -108,7 +115,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ...(image ? { twitter: { card: 'summary_large_image', images: [image] } } : {}),
     };
   } catch {
-    return {};
+    return robots;
   }
 }
 

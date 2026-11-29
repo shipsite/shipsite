@@ -91,7 +91,7 @@ public/                # Static assets (images, fonts, favicons)
 This project uses the \`custom\` template. The layout is controlled by:
 - \`components/Layout.tsx\` — if this file exists, it wraps all page content. It receives a \`locale\` prop and \`children\`.
 - If no \`Layout.tsx\` exists, pages render inside a minimal \`<html><body><main>\` shell.
-- \`components/NotFound.tsx\` — optional 404 page. Its default export receives the default locale as \`locale\` prop and is wrapped by \`Layout.tsx\` if that exists.
+- \`components/NotFound.tsx\` — optional 404 page. Its default export receives the default locale as \`locale\` prop and is wrapped by \`Layout.tsx\` if that exists. Next includes it in every page, so keep it small and do not use \`headers()\` or \`cookies()\` in it.
 
 Example \`components/Layout.tsx\`:
 \`\`\`tsx
@@ -399,7 +399,7 @@ public/                # Static assets (images, fonts, favicons)
 
 - \`components/Layout.tsx\` wraps all page content if it exists. It receives \`locale\` and \`children\` props.
 - If absent, pages render in a minimal \`<html><body><main>\` shell.
-- \`components/NotFound.tsx\` is an optional 404 page. Its default export receives the default locale as \`locale\` prop and is wrapped by \`Layout.tsx\` if that exists.
+- \`components/NotFound.tsx\` is an optional 404 page. Its default export receives the default locale as \`locale\` prop and is wrapped by \`Layout.tsx\` if that exists. Next includes it in every page, so keep it small and do not use \`headers()\` or \`cookies()\` in it.
 
 ## Content Conventions
 

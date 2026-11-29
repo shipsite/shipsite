@@ -57,9 +57,10 @@ describe('isNoIndexPage', () => {
   });
 
   it('ignores noindex in other locales', () => {
+    // The other locale first: the default locale must be picked by name
     docs.push(
-      { contentFolder: 'draft', locale: 'en' },
       { contentFolder: 'draft', locale: 'de', noindex: true },
+      { contentFolder: 'draft', locale: 'en' },
     );
     expect(isNoIndexPage(draft)).toBe(false);
   });
@@ -103,8 +104,8 @@ describe('isExcludedFromIndex', () => {
 
   it('keeps regular pages', () => {
     docs.push(
-      { contentFolder: 'draft', locale: 'en' },
       { contentFolder: 'draft', locale: 'de', hidden: true, noindex: true },
+      { contentFolder: 'draft', locale: 'en' },
     );
     expect(isHiddenPage(page)).toBe(false);
     expect(isExcludedFromIndex(page)).toBe(false);

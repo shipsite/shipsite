@@ -1,5 +1,6 @@
 import { join } from 'path';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { PLACEHOLDER_IMAGE } from '../placeholder-image.js';
 
 export async function add(args: string[]) {
   const type = args[0];
@@ -94,7 +95,7 @@ title: "${title}"
 description: ""
 excerpt: ""
 date: "${today}"
-image: "/images/placeholder.webp"
+image: "${PLACEHOLDER_IMAGE}"
 readingTime: 5
 featured: false
 author: ""
