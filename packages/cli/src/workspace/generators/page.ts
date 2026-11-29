@@ -89,6 +89,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const canonicalUrl = buildCanonicalUrl(locale, slugPath);
     const config = getConfig();
     const languages = getAlternateUrls(pageConfig);
+    const image = frontmatter.image || config.ogImage;
 
     return {
       title: slugPath === '' ? { absolute: frontmatter.title } : frontmatter.title,
@@ -102,7 +103,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         siteName: config.name,
         locale,
         type: pageConfig.type === 'blog-article' ? 'article' : 'website',
+        ...(image ? { images: [image] } : {}),
       },
+      ...(image ? { twitter: { card: 'summary_large_image', images: [image] } } : {}),
     };
   } catch {
     return {};
