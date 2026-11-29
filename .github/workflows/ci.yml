@@ -25,7 +25,8 @@ jobs:
       - name: Integration test (404 page and metadata)
         run: |
           cd packages/cli/test-fixtures/notfound-site
-          rm -rf .shipsite .next
+          rm -rf .shipsite .next ../notfound-site-empty
+          cp -R . ../notfound-site-empty
 
           node ../../dist/index.js build
 
@@ -47,11 +48,27 @@ jobs:
             exit 1
           fi
 
+          # noindex also counts for a page without content in the default locale
+          grep -q '<meta name="robots" content="noindex, follow"/>' .next/server/app/en/draft.html
+          SITEMAP=.next/server/app/sitemap.xml.body
+          grep -q '<loc>https://example.com/en</loc>' "$SITEMAP"
+          if grep -qE 'draft|secret' "$SITEMAP"; then
+            echo "ERROR: The sitemap must not list noindex pages"
+            exit 1
+          fi
+
           # ogImage is the share image, also where the frontmatter image is an SVG
           for PAGE in de en de/secret; do
             grep -q '<meta property="og:image" content="https://example.com/share.png"/>' ".next/server/app/$PAGE.html"
           done
 
+          # A NotFound file without exports gives the plain page
+          cd ../notfound-site-empty
+          : > components/NotFound.tsx
+          node ../../dist/index.js build
+          grep -q '<h1>404 — Page Not Found</h1>' "$NOT_FOUND"
+
+          cd .. && rm -rf notfound-site-empty
           echo "404 and metadata test passed"
 
       - name: Integration test (full site build)

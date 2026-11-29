@@ -6,6 +6,7 @@
   "i18n": { "defaultLocale": "de", "locales": ["de", "en"], "localePrefix": "as-needed" },
   "pages": [
     { "slug": "", "type": "page", "content": "landing", "locales": ["de", "en"] },
-    { "slug": "secret", "type": "page", "content": "secret", "locales": ["de"] }
+    { "slug": "secret", "type": "page", "content": "secret", "locales": ["de"] },
+    { "slug": "draft", "type": "page", "content": "draft", "locales": ["en"] }
   ]
 }
