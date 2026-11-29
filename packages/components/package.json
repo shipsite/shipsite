@@ -55,7 +55,7 @@
     "@types/react": "^19",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "next": ">=15"
