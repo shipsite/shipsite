@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
-import ts from 'typescript';
+import { transformSync } from 'esbuild';
 import { isStaticExport } from '../workspace/static-export';
 import { generateWorkspace } from '../workspace/index';
 
@@ -39,16 +39,14 @@ function generate(mode: 'dev' | 'build', files: Record<string, string> = {}) {
 
 /** Load a generated next.config.ts the way Next.js does, with `userConfig` as the project's own. */
 function loadNextConfig(source: string, userConfig: object): unknown {
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
-  });
+  const { code } = transformSync(source, { loader: 'ts', format: 'cjs' });
   const modules: Record<string, unknown> = {
     'next-intl/plugin': () => (config: object) => config,
     '@content-collections/next': { withContentCollections: (config: object) => config },
     '../next.config': { __esModule: true, default: userConfig },
   };
   const module = { exports: {} as { default?: unknown } };
-  new Function('require', 'module', 'exports', outputText)(
+  new Function('require', 'module', 'exports', code)(
     (name: string) => modules[name],
     module,
     module.exports,

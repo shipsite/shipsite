@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join, resolve } from 'path';
-import ts from 'typescript';
+import { transformSync } from 'esbuild';
 import { generateAiConfig } from '../workspace/generators/ai-config';
 import { generateLayout } from '../workspace/generators/layout';
 import { generatePage } from '../workspace/generators/page';
@@ -43,14 +43,11 @@ function project(files: Record<string, string> = {}, template = 'custom'): Gener
 
 /** Run a generated file with `modules` as everything it can import. */
 function load(source: string, modules: Record<string, unknown>): Record<string, any> {
-  const { outputText } = ts.transpileModule(source, {
-    fileName: 'generated.tsx',
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.ReactJSX,
-      esModuleInterop: true,
-    },
+  const { code } = transformSync(source, {
+    loader: 'tsx',
+    format: 'cjs',
+    target: 'es2022',
+    jsx: 'automatic',
   });
   const jsx = (type: unknown, props: object) => ({ type, props });
   const all: Record<string, unknown> = {
@@ -58,12 +55,16 @@ function load(source: string, modules: Record<string, unknown>): Record<string, 
     'react/jsx-runtime': { jsx, jsxs: jsx },
     ...modules,
   };
-  const exports = {};
-  new Function('require', 'exports', outputText)((name: string) => {
-    if (!(name in all)) throw new Error(`Unexpected import: ${name}`);
-    return all[name];
-  }, exports);
-  return exports;
+  const module = { exports: {} };
+  new Function('require', 'module', 'exports', code)(
+    (name: string) => {
+      if (!(name in all)) throw new Error(`Unexpected import: ${name}`);
+      return all[name];
+    },
+    module,
+    module.exports,
+  );
+  return module.exports;
 }
 
 // How React marks its objects
