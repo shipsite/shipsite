@@ -1,0 +1,10 @@
+{
+  "name": "Export Site",
+  "url": "https://example.com",
+  "template": "custom",
+  "i18n": { "defaultLocale": "de", "locales": ["de", "en"], "localePrefix": "as-needed" },
+  "pages": [
+    { "slug": "", "type": "page", "content": "landing", "locales": ["de", "en"] },
+    { "slug": "pricing", "type": "page", "content": "pricing", "locales": ["de", "en"] }
+  ]
+}
