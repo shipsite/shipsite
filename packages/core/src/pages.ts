@@ -81,8 +81,20 @@ export function getPagesByType(type: string): PageConfig[] {
 const noIndexTypes = new Set(['legal']);
 const noIndexSlugs = new Set(['thank-you']);
 
+function getDefaultLocaleDoc(page: PageConfig) {
+  const defaultLocale = getDefaultLocale();
+  return allSitePages.find(
+    (d) => d.contentFolder === page.content && d.locale === defaultLocale,
+  );
+}
+
+/**
+ * Check if a page asks search engines not to index it, because of its type,
+ * its slug, or `noindex` in the default-locale content doc.
+ */
 export function isNoIndexPage(page: PageConfig): boolean {
-  return noIndexTypes.has(page.type) || noIndexSlugs.has(page.slug);
+  if (noIndexTypes.has(page.type) || noIndexSlugs.has(page.slug)) return true;
+  return getDefaultLocaleDoc(page)?.noindex === true;
 }
 
 /**
@@ -90,23 +102,14 @@ export function isNoIndexPage(page: PageConfig): boolean {
  * Reads the `hidden` field from the default-locale content doc.
  */
 export function isHiddenPage(page: PageConfig): boolean {
-  const defaultLocale = getDefaultLocale();
-  const doc = allSitePages.find(
-    (d) => d.contentFolder === page.content && d.locale === defaultLocale,
-  );
-  return doc?.hidden === true;
+  return getDefaultLocaleDoc(page)?.hidden === true;
 }
 
 /**
  * Check if a page should be excluded from search engine indexing.
  */
 export function isExcludedFromIndex(page: PageConfig): boolean {
-  if (isNoIndexPage(page)) return true;
-  const defaultLocale = getDefaultLocale();
-  const doc = allSitePages.find(
-    (d) => d.contentFolder === page.content && d.locale === defaultLocale,
-  );
-  return doc?.hidden === true || doc?.noindex === true;
+  return isNoIndexPage(page) || isHiddenPage(page);
 }
 
 export function buildCanonicalUrl(locale: string, slug: string): string {
