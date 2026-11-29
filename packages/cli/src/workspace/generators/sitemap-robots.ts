@@ -6,6 +6,9 @@ export function generateSitemapAndRobots(ctx: GeneratorContext): void {
   writeFileSync(
     join(ctx.srcDir, 'app', 'sitemap.ts'),
     `import sitemap from '@shipsite.dev/core/sitemap';
+
+export const dynamic = 'force-static';
+
 export default sitemap;
 `,
   );
@@ -14,6 +17,8 @@ export default sitemap;
     join(ctx.srcDir, 'app', 'robots.ts'),
     `import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@shipsite.dev/core/config';
+
+export const dynamic = 'force-static';
 
 export default function robots(): MetadataRoute.Robots {
   return {

@@ -1,8 +1,12 @@
 import { join } from 'path';
 import { writeFileSync } from 'fs';
+import { isStaticExport } from '../static-export.js';
 import type { GeneratorContext } from '../types.js';
 
 export function generateProxy(ctx: GeneratorContext): void {
+  // Next.js cannot run a proxy in a static export
+  if (isStaticExport(ctx.mode)) return;
+
   const locales = ctx.config.i18n?.locales || ['en'];
   const defaultLocale = ctx.config.i18n?.defaultLocale || 'en';
   const localePrefix = ctx.config.i18n?.localePrefix || 'as-needed';
