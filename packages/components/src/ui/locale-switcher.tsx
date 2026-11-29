@@ -13,27 +13,31 @@ export function LocaleSwitcher() {
 
   // Normalize pathname: with localePrefix:"as-needed", usePathname() may
   // include the default locale prefix on the server (e.g. /en or /en/page)
-  // but alternatePathMap uses paths without it (e.g. / or /page).
-  let normalizedPathname = pathname;
-  if (pathname === `/${defaultLocale}`) {
+  // but alternatePathMap uses paths without it (e.g. / or /page). With
+  // trailingSlash:true it also ends in a slash.
+  let normalizedPathname = pathname.replace(/\/+$/, '') || '/';
+  if (normalizedPathname === `/${defaultLocale}`) {
     normalizedPathname = '/';
-  } else if (pathname.startsWith(`/${defaultLocale}/`)) {
-    normalizedPathname = pathname.slice(defaultLocale.length + 1);
+  } else if (normalizedPathname.startsWith(`/${defaultLocale}/`)) {
+    normalizedPathname = normalizedPathname.slice(defaultLocale.length + 1);
   }
 
   // Find the alternatePathMap entry where the current locale's path matches
-  let alternates: Record<string, string> | undefined;
-  for (const entry of Object.values(alternatePathMap)) {
-    if (entry[locale] === normalizedPathname) {
-      alternates = entry;
-      break;
-    }
+  const entries = Object.values(alternatePathMap);
+  let alternates = entries.find((entry) => entry[locale] === normalizedPathname);
+
+  // A page without a version in this language is also served under its prefix,
+  // with the content of the default language
+  if (!alternates && normalizedPathname.startsWith(`/${locale}/`)) {
+    const defaultPath = normalizedPathname.slice(locale.length + 1);
+    alternates = entries.find((entry) => entry[defaultLocale] === defaultPath);
   }
 
   return (
     <div className="flex items-center gap-1.5 text-xs">
       {locales.map((loc, i) => {
-        const href = alternates?.[loc] ?? `/${loc}`;
+        // The default locale has no prefix: a static export has no page there
+        const href = alternates?.[loc] ?? (loc === defaultLocale ? '/' : `/${loc}`);
         const isActive = loc === locale;
 
         return (
