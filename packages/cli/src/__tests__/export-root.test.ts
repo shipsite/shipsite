@@ -1,5 +1,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join, relative } from 'path';
 import { exportDefaultLocaleToRoot, moveLocaleToRoot } from '../workspace/export-root';
@@ -38,8 +48,20 @@ function move(files: string[], publicFiles: string[] = []): string {
 
 /** The same for a move that has to fail without changing anything. */
 function failedMove(files: string[], publicFiles: string[] = []): string {
-  const dir = output([...files, ...publicFiles]);
-  const publicDir = output(publicFiles);
+  return failure(output([...files, ...publicFiles]), output(publicFiles));
+}
+
+/**
+ * Move `de` after a page or a generated file was written over the copy of every
+ * file in `replaced`. Returns the message of the failure.
+ */
+function replacedMove(files: string[], replaced: string[], publicFiles: string[] = []): string {
+  const dir = output([...files, ...replaced, ...publicFiles]);
+  for (const file of replaced) writeFileSync(join(dir, file), 'written by Next.js');
+  return failure(dir, output([...replaced, ...publicFiles]));
+}
+
+function failure(dir: string, publicDir: string): string {
   const before = tree(dir);
 
   let message = '';
@@ -206,6 +228,82 @@ describe('moveLocaleToRoot', () => {
     expect(message).toContain('default locale "de"');
     expect(message).toContain('EPERM: operation not permitted');
     expect(message).toContain(`The output in ${dir} is incomplete. Build the site again before you upload it.`);
+  });
+});
+
+// Next.js copies public/ first and then writes pages and generated files over it
+describe('public files that were replaced', () => {
+  it.each([
+    ['a start page with trailingSlash', ['de/pricing/index.html'], 'de/index.html'],
+    ['a page', ['de.html'], 'de/preise.html'],
+    ['the data of a page', ['de.html'], 'de/preise.txt'],
+    ['a page with trailingSlash', ['de/index.html'], 'de/preise/index.html'],
+    ['the start page', ['de/pricing.html'], 'de.html'],
+    // On macOS and Windows, the page is written into the file with the other case
+    ['a page whose name differs in case', ['de.html'], 'de/Preise.html'],
+    ['a page of another locale', ['de.html'], 'en/pricing.html'],
+    ['a generated file', ['de.html'], 'sitemap.xml'],
+    ['a file with an extension in upper case', ['de.html'], 'de/PREISE.HTML'],
+    ['the 404 page', ['de.html'], '404.html'],
+  ])('stop the move: %s', (_, files, file) => {
+    const message = replacedMove(files, [file]);
+
+    expect(message).toContain(`    public/${file}\n`);
+    expect(message).toContain('A page or a generated file has the same address');
+    expect(message).toContain('Nothing was moved');
+  });
+
+  it('are all named, and no others', () => {
+    const message = replacedMove(
+      ['de.html', 'de.txt', 'de/about.html'],
+      ['de/preise.html', 'de/preise.txt', 'robots.txt'],
+      ['de/brochure.html', 'llms.txt', 'index.html'],
+    );
+
+    expect(message.split('\n').filter((line) => line.startsWith('    '))).toEqual(
+      expect.arrayContaining(['    public/de/preise.html', '    public/de/preise.txt', '    public/robots.txt']),
+    );
+    expect(message.split('\n').filter((line) => line.startsWith('    '))).toHaveLength(3);
+  });
+
+  it('include files that are not in the output at all', () => {
+    const dir = output(['de.html', 'de/pricing.html']);
+
+    expect(failure(dir, output(['de/notes.txt']))).toContain('public/de/notes.txt');
+  });
+
+  it('are found behind links', () => {
+    const publicDir = output([]);
+    symlinkSync(output(['preise.html']), join(publicDir, 'de'));
+    const dir = output(['de.html', 'de/preise.html']);
+
+    expect(failure(dir, publicDir)).toContain('public/de/preise.html');
+  });
+
+  it('are only compared if Next.js could have written them', () => {
+    const dir = output(['de.html', 'de/photo.png']);
+    writeFileSync(join(dir, 'de/photo.png'), 'changed');
+
+    moveLocaleToRoot(dir, 'de', output(['de/photo.png']));
+
+    expect(existsSync(join(dir, 'index.html'))).toBe(true);
+  });
+});
+
+describe('public files named like the start page', () => {
+  it('are no collision with trailingSlash', () => {
+    const dir = move(['de/index.html', 'de/index.txt'], ['de.html', 'de.txt']);
+
+    expect(tree(dir)).toEqual({
+      'de.html': 'de.html',
+      'de.txt': 'de.txt',
+      'index.html': 'de/index.html',
+      'index.txt': 'de/index.txt',
+    });
+  });
+
+  it('do not hide that the locale has no pages', () => {
+    expect(failedMove(['en.html'], ['de.html', 'de.txt'])).toContain('no pages for the default locale "de"');
   });
 });
 

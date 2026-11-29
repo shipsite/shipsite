@@ -145,7 +145,7 @@ Or self-host anywhere:
 SHIPSITE_OUTPUT=export npx shipsite build
 ```
 
-The static site is written to `.next/` in your project root. Upload that folder to any static host. The pages of the default language are at the root (`/`, `/pricing`), other languages keep their prefix (`/de/preise`). Files in `public/` keep their address. `localePrefix: "always"` does not work with a static export; use `as-needed`.
+The static site is written to `.next/` in your project root. Upload that folder to any static host. The pages of the default language are at the root (`/`, `/pricing`), other languages keep their prefix (`/de/preise`). Files in `public/` keep their address; a file there with the same address as a page stops the build. Your own `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt` in `public/` are used as they are instead of the generated ones. `localePrefix: "always"` does not work with a static export; use `as-needed`.
 
 Pages are written as `pricing.html`, so the host has to serve `/pricing` from that file. If yours cannot, set `trailingSlash: true` in your own `next.config.ts` to get `pricing/index.html`. A static export has no server: the language redirects of the proxy do not run.
 

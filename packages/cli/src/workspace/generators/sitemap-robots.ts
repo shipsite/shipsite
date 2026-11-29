@@ -1,21 +1,25 @@
 import { join } from 'path';
 import { writeFileSync } from 'fs';
+import { hasPublicFile } from '../public-file.js';
 import type { GeneratorContext } from '../types.js';
 
 export function generateSitemapAndRobots(ctx: GeneratorContext): void {
-  writeFileSync(
-    join(ctx.srcDir, 'app', 'sitemap.ts'),
-    `import sitemap from '@shipsite.dev/core/sitemap';
+  if (!hasPublicFile(ctx.rootDir, 'sitemap.xml')) {
+    writeFileSync(
+      join(ctx.srcDir, 'app', 'sitemap.ts'),
+      `import sitemap from '@shipsite.dev/core/sitemap';
 
 export const dynamic = 'force-static';
 
 export default sitemap;
 `,
-  );
+    );
+  }
 
-  writeFileSync(
-    join(ctx.srcDir, 'app', 'robots.ts'),
-    `import type { MetadataRoute } from 'next';
+  if (!hasPublicFile(ctx.rootDir, 'robots.txt')) {
+    writeFileSync(
+      join(ctx.srcDir, 'app', 'robots.ts'),
+      `import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@shipsite.dev/core/config';
 
 export const dynamic = 'force-static';
@@ -37,5 +41,6 @@ export default function robots(): MetadataRoute.Robots {
   };
 }
 `,
-  );
+    );
+  }
 }

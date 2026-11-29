@@ -1,39 +1,29 @@
 import { join } from 'path';
 import { mkdirSync, writeFileSync } from 'fs';
+import { hasPublicFile } from '../public-file.js';
 import type { GeneratorContext } from '../types.js';
 
 export function generateLlmsTxt(ctx: GeneratorContext): void {
   // Opt-out check
   if (ctx.config.seo?.llmsTxt === false) return;
 
-  mkdirSync(join(ctx.srcDir, 'app', 'llms.txt'), { recursive: true });
-  mkdirSync(join(ctx.srcDir, 'app', 'llms-full.txt'), { recursive: true });
-
-  // /llms.txt route handler
-  writeFileSync(
-    join(ctx.srcDir, 'app', 'llms.txt', 'route.ts'),
-    `import { generateLlmsTxt } from '@shipsite.dev/core/llms-txt';
-
-export const dynamic = 'force-static';
-
-export function GET() {
-  const content = generateLlmsTxt();
-  return new Response(content, {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  });
+  writeTextRoute(ctx, 'llms.txt', 'generateLlmsTxt');
+  writeTextRoute(ctx, 'llms-full.txt', 'generateLlmsFullTxt');
 }
-`,
-  );
 
-  // /llms-full.txt route handler
+/** Write the route handler for `/<name>`, which serves the result of `generator`. */
+function writeTextRoute(ctx: GeneratorContext, name: string, generator: string): void {
+  if (hasPublicFile(ctx.rootDir, name)) return;
+
+  mkdirSync(join(ctx.srcDir, 'app', name), { recursive: true });
   writeFileSync(
-    join(ctx.srcDir, 'app', 'llms-full.txt', 'route.ts'),
-    `import { generateLlmsFullTxt } from '@shipsite.dev/core/llms-txt';
+    join(ctx.srcDir, 'app', name, 'route.ts'),
+    `import { ${generator} } from '@shipsite.dev/core/llms-txt';
 
 export const dynamic = 'force-static';
 
 export function GET() {
-  const content = generateLlmsFullTxt();
+  const content = ${generator}();
   return new Response(content, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });

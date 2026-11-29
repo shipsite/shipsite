@@ -1,5 +1,5 @@
-import { lstatSync, mkdirSync, readdirSync, renameSync, rmdirSync } from 'fs';
-import { basename, dirname, join, relative, sep } from 'path';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync } from 'fs';
+import { basename, dirname, join, relative } from 'path';
 import { resolveI18n } from './i18n-config.js';
 
 function stat(path: string) {
@@ -18,21 +18,51 @@ function namesOnDisk(path: string): string[] {
 }
 
 /**
+ * Files of `publicDir` that are not in the output as they are. Next.js copies
+ * public/ first and then writes the pages and generated files over it.
+ */
+function replacedPublicFiles(outDir: string, publicDir: string, folder = ''): string[] {
+  if (!existsSync(join(publicDir, folder))) return [];
+  return readdirSync(join(publicDir, folder)).flatMap((name) => {
+    const file = join(folder, name);
+    const source = join(publicDir, file);
+    // Follows links, as the copy of Next.js does. It fails on broken or cyclic ones.
+    if (statSync(source).isDirectory()) return replacedPublicFiles(outDir, publicDir, file);
+    // Pages and generated files have no other extensions
+    if (!/\.(html|txt|xml)$/i.test(name)) return [];
+    const copy = join(outDir, file);
+    const unchanged =
+      existsSync(copy) && statSync(copy).isFile() && readFileSync(copy).equals(readFileSync(source));
+    return unchanged ? [] : [file];
+  });
+}
+
+/**
  * Move the pages of one locale from `<outDir>/<locale>` to the root of a static
- * export. Existing folders are merged. Files that come from `<publicDir>/<locale>`
- * stay where they are. Nothing is overwritten: if any target is taken, also by a
- * name that differs only in case, this throws before anything is moved.
+ * export. Existing folders are merged. Files that come from `publicDir` stay where
+ * they are. Nothing is overwritten: this throws before anything is moved if a file
+ * of `publicDir` was replaced, or if any target is taken, also by a name that
+ * differs only in case.
  */
 export function moveLocaleToRoot(outDir: string, locale: string, publicDir: string): void {
+  const replaced = replacedPublicFiles(outDir, publicDir);
+  if (replaced.length > 0) {
+    throw new Error(
+      `The static export in ${outDir} replaced these files of public/:\n` +
+        replaced.map((file) => `    ${join('public', file)}\n`).join('') +
+        `  A page or a generated file has the same address.\n` +
+        `  Nothing was moved. Rename or remove these files, or change the slug of the page, then build again.`,
+    );
+  }
+
   const localeDir = join(outDir, locale);
   const moves: { from: string; to: string }[] = [];
   const targets = new Map<string, string>(); // lower-case target -> target
   const collisions: { from: string; to: string; taken?: string }[] = [];
   const mergedDirs: string[] = [];
 
-  /** Whether `path` is a file or folder of `<publicDir>/<locale>`. */
+  /** Whether `path` is the copy of a file or folder of `publicDir`. */
   function isPublic(path: string): boolean {
-    if (!path.startsWith(localeDir + sep)) return false;
     return !!stat(join(publicDir, relative(outDir, path)));
   }
 
