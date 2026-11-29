@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'fs';
 import { spawn } from 'child_process';
 import { prepareWorkspace } from '../workspace/index.js';
 import { resolveNextBin } from '../workspace/resolve-next.js';
+import { isStaticExport } from '../workspace/static-export.js';
+import { exportDefaultLocaleToRoot } from '../workspace/export-root.js';
 
 export async function build() {
   const rootDir = process.cwd();
@@ -44,6 +46,17 @@ export async function build() {
 
   nextBuild.on('close', (code) => {
     if (code === 0) {
+      if (isStaticExport('build')) {
+        const outDir = join(rootDir, '.next');
+        try {
+          exportDefaultLocaleToRoot(outDir, config);
+        } catch (error) {
+          console.error(`\n  ${(error as Error).message}`);
+          console.error('\n  Build failed');
+          process.exit(1);
+        }
+        console.log(`\n  Static site written to ${outDir}`);
+      }
       console.log('\n  Build complete!');
     } else {
       console.error('\n  Build failed');

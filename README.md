@@ -139,6 +139,16 @@ Or self-host anywhere:
 - **Netlify**
 - Static export
 
+### Static export
+
+```bash
+SHIPSITE_OUTPUT=export npx shipsite build
+```
+
+The static site is written to `.next/` in your project root. Upload that folder to any static host. The pages of the default language are at the root (`/`, `/pricing`), other languages keep their prefix (`/de/preise`). With `localePrefix: "always"` every language keeps its prefix, so there is no page at `/`.
+
+Pages are written as `pricing.html`, so the host has to serve `/pricing` from that file. If yours cannot, set `trailingSlash: true` in your own `next.config.ts` to get `pricing/index.html`. A static export has no server: the language redirects of the proxy do not run.
+
 ---
 
 ## CLI commands
