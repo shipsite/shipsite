@@ -67,3 +67,49 @@ jobs:
           done
 
           echo "Static export test passed"
+
+      - name: Integration test (static export, two languages)
+        run: |
+          cd packages/cli/test-fixtures/export-site
+          rm -rf .shipsite .next ../export-site-collision
+          cp -R . ../export-site-collision
+
+          SHIPSITE_OUTPUT=export node ../../dist/index.js build
+
+          # Default language at the root, with its translated slug; the other one under its prefix
+          grep -q 'Willkommen' .next/index.html
+          grep -q 'Unsere Preise' .next/preise.html
+          grep -q 'Welcome' .next/en.html
+          grep -q 'Our prices' .next/en/pricing.html
+
+          # A file of public/<default language> keeps its address
+          cmp public/de/download.txt .next/de/download.txt
+          if [ -e .next/download.txt ] || [ -e .next/de.html ] || [ -e .next/de/preise.html ]; then
+            echo "ERROR: Wrong files at the root or under the default language"
+            exit 1
+          fi
+
+          # A file that is in the way stops the build, and nothing moves
+          cd ../export-site-collision
+          echo 'taken' > public/preise.html
+
+          STATUS=0
+          SHIPSITE_OUTPUT=export node ../../dist/index.js build > build.log 2>&1 || STATUS=$?
+          cat build.log
+          if [ "$STATUS" -ne 1 ]; then
+            echo "ERROR: Expected exit code 1, got $STATUS"
+            exit 1
+          fi
+          grep -q 'preise.html (from de/preise.html)' build.log
+          grep -q 'Nothing was moved' build.log
+          grep -qx 'taken' .next/preise.html
+          grep -q 'Willkommen' .next/de.html
+          grep -q 'Unsere Preise' .next/de/preise.html
+          if [ -e .next/index.html ]; then
+            echo "ERROR: Files were moved although the build failed"
+            exit 1
+          fi
+
+          cd .. && rm -rf export-site-collision
+          echo "Static export test passed"
+

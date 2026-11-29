@@ -1,0 +1,1 @@
+A file of public/de, which keeps its address in a static export.
