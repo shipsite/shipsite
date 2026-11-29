@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import ts from 'typescript';
 import { isStaticExport } from '../workspace/static-export';
 import { generateWorkspace } from '../workspace/index';
 
@@ -13,10 +14,11 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function generate(mode: 'dev' | 'build') {
+function generate(mode: 'dev' | 'build', files: Record<string, string> = {}) {
   const rootDir = mkdtempSync(join(tmpdir(), 'shipsite-workspace-'));
   dirs.push(rootDir);
   mkdirSync(join(rootDir, 'content'));
+  for (const [file, source] of Object.entries(files)) writeFileSync(join(rootDir, file), source);
   writeFileSync(
     join(rootDir, 'shipsite.json'),
     JSON.stringify({ name: 'Example', url: 'https://example.com', template: 'custom', pages: [] }),
@@ -31,6 +33,25 @@ function generate(mode: 'dev' | 'build') {
   };
 }
 
+/** Load a generated next.config.ts the way Next.js does, with `userConfig` as the project's own. */
+function loadNextConfig(source: string, userConfig: object): unknown {
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+  });
+  const modules: Record<string, unknown> = {
+    'next-intl/plugin': () => (config: object) => config,
+    '@content-collections/next': { withContentCollections: (config: object) => config },
+    '../next.config': { __esModule: true, default: userConfig },
+  };
+  const module = { exports: {} as { default?: unknown } };
+  new Function('require', 'module', 'exports', outputText)(
+    (name: string) => modules[name],
+    module,
+    module.exports,
+  );
+  return module.exports.default;
+}
+
 describe('isStaticExport', () => {
   it('is true for a build with SHIPSITE_OUTPUT=export', () => {
     vi.stubEnv('SHIPSITE_OUTPUT', 'export');
@@ -40,6 +61,12 @@ describe('isStaticExport', () => {
   it('is false for dev', () => {
     vi.stubEnv('SHIPSITE_OUTPUT', 'export');
     expect(isStaticExport('dev')).toBe(false);
+  });
+
+  it('ignores spaces around the value', () => {
+    // `set SHIPSITE_OUTPUT=export && shipsite build` on Windows
+    vi.stubEnv('SHIPSITE_OUTPUT', 'export ');
+    expect(isStaticExport('build')).toBe(true);
   });
 
   it('is false for other values', () => {
@@ -80,5 +107,35 @@ describe('generated workspace', () => {
 
     expect(workspace.read('src/app/sitemap.ts')).toContain("export const dynamic = 'force-static';");
     expect(workspace.read('src/app/robots.ts')).toContain("export const dynamic = 'force-static';");
+  });
+});
+
+describe("output: 'export' in the project's next.config", () => {
+  const files = { 'next.config.ts': "export default { output: 'export' };\n" };
+
+  it('stops a normal build', () => {
+    vi.stubEnv('SHIPSITE_OUTPUT', '');
+    const { nextConfig } = generate('build', files);
+
+    expect(() => loadNextConfig(nextConfig, { output: 'export' })).toThrow(
+      'Remove it and run: SHIPSITE_OUTPUT=export shipsite build',
+    );
+  });
+
+  it.each([{}, { output: 'standalone' }])('accepts %j', (userConfig) => {
+    vi.stubEnv('SHIPSITE_OUTPUT', '');
+    const { nextConfig } = generate('build', files);
+
+    expect(loadNextConfig(nextConfig, userConfig)).toMatchObject(userConfig);
+  });
+
+  it.each([
+    ['dev', ''],
+    ['build', 'export'],
+  ] as const)('is allowed for %s with SHIPSITE_OUTPUT=%j', (mode, value) => {
+    vi.stubEnv('SHIPSITE_OUTPUT', value);
+    const { nextConfig } = generate(mode, files);
+
+    expect(loadNextConfig(nextConfig, { output: 'export' })).toMatchObject({ output: 'export' });
   });
 });

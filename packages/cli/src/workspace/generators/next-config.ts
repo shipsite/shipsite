@@ -19,6 +19,17 @@ export function generateNextConfig(ctx: GeneratorContext): void {
   const isExport = isStaticExport(ctx.mode);
   const distDirLine = ctx.mode === 'build' ? "  distDir: '../.next',\n" : '';
   const outputLine = isExport ? "  output: 'export',\n" : '';
+  // Without SHIPSITE_OUTPUT the build keeps the proxy and does not move the default locale
+  const exportCheck = userNextConfig && ctx.mode === 'build' && !isExport
+    ? `if (nextConfig.output === 'export') {
+  throw new Error(
+    "output: 'export' in next.config.${userNextConfig} does not work on its own. " +
+      'Remove it and run: SHIPSITE_OUTPUT=export shipsite build',
+  );
+}
+
+`
+    : '';
 
   writeFileSync(
     join(ctx.shipSiteDir, 'next.config.ts'),
@@ -38,7 +49,7 @@ ${userConfigSpread}${outputLine}${distDirLine}  reactStrictMode: true,
   },
 };
 
-export default withContentCollections(withNextIntl(nextConfig));
+${exportCheck}export default withContentCollections(withNextIntl(nextConfig));
 `,
   );
 }

@@ -5,6 +5,7 @@ import { prepareWorkspace } from '../workspace/index.js';
 import { resolveNextBin } from '../workspace/resolve-next.js';
 import { isStaticExport } from '../workspace/static-export.js';
 import { exportDefaultLocaleToRoot } from '../workspace/export-root.js';
+import { resolveI18n } from '../workspace/i18n-config.js';
 
 export async function build() {
   const rootDir = process.cwd();
@@ -34,6 +35,15 @@ export async function build() {
   }
   console.log(`  All content files present`);
 
+  if (isStaticExport('build') && resolveI18n(config).localePrefix === 'always') {
+    console.error(
+      '\n  A static export does not work with i18n.localePrefix "always": canonical links,\n' +
+        '  navigation and sitemap put the default locale at the root, so links would be broken.\n' +
+        '  Use "as-needed" in shipsite.json.',
+    );
+    process.exit(1);
+  }
+
   const shipSiteDir = await prepareWorkspace(rootDir, 'build');
 
   console.log('\n  Running next build...\n');
@@ -49,7 +59,7 @@ export async function build() {
       if (isStaticExport('build')) {
         const outDir = join(rootDir, '.next');
         try {
-          exportDefaultLocaleToRoot(outDir, config);
+          exportDefaultLocaleToRoot(outDir, config, join(rootDir, 'public'));
         } catch (error) {
           console.error(`\n  ${(error as Error).message}`);
           console.error('\n  Build failed');
@@ -61,6 +71,7 @@ export async function build() {
     } else {
       console.error('\n  Build failed');
     }
-    process.exit(code || 0);
+    // `code` is null if the build was killed
+    process.exit(code ?? 1);
   });
 }
