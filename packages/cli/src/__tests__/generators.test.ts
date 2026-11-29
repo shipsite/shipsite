@@ -228,6 +228,8 @@ describe('generated AI instructions', () => {
 
     expect(line).toContain('Next includes it in every page');
     expect(line).toContain('`headers()` or `cookies()`');
+    expect(line).toContain('with only the `locale` prop (a component that needs other props fails the build)');
+    expect(line).toContain('`useSearchParams()` in it needs a `<Suspense>` boundary');
     expect(line).toContain('Next also includes the `Layout` of the 404 page in every page');
     expect(line).toContain('no route params (`useParams()` is empty)');
     expect(line).toContain('`Layout.tsx` must not depend on them');

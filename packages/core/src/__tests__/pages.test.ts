@@ -9,6 +9,7 @@ vi.mock('../config', () => ({
   })),
   getSiteUrl: vi.fn(() => 'https://example.com'),
   getDefaultLocale: vi.fn(() => 'en'),
+  getLocales: vi.fn(() => ['en', 'de']),
 }));
 
 const { docs } = vi.hoisted(() => ({ docs: [] as Record<string, unknown>[] }));
@@ -72,6 +73,17 @@ describe('isNoIndexPage', () => {
     );
     expect(isNoIndexPage(draft)).toBe(true);
     expect(isExcludedFromIndex(draft)).toBe(true);
+  });
+
+  it('ignores noindex in a locale that the site does not use', () => {
+    docs.push(
+      { contentFolder: 'draft', locale: 'it', noindex: true },
+      { contentFolder: 'draft', locale: 'de' },
+    );
+    expect(isNoIndexPage(draft)).toBe(false);
+
+    docs.push({ contentFolder: 'draft', locale: 'de', noindex: true });
+    expect(isNoIndexPage(draft)).toBe(true);
   });
 
   it('returns false without a default-locale doc if no doc says noindex', () => {
