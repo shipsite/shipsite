@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import ts from 'typescript';
@@ -149,6 +149,33 @@ describe('files that a project can bring in public/', () => {
         Object.keys(routes).filter((other) => other !== name),
       );
     });
+  });
+
+  it('generates the routes of llms.txt and llms-full.txt with their own generator', () => {
+    const workspace = generate('build');
+
+    const llms = workspace.read('src/app/llms.txt/route.ts');
+    expect(llms).toContain('generateLlmsTxt()');
+    expect(llms).not.toContain('generateLlmsFullTxt');
+    const full = workspace.read('src/app/llms-full.txt/route.ts');
+    expect(full).toContain('generateLlmsFullTxt()');
+    expect(full).not.toMatch(/generateLlmsTxt\b/);
+  });
+
+  it('generates the routes next to a broken link of the same name', () => {
+    const rootDir = mkdtempSync(join(tmpdir(), 'shipsite-workspace-'));
+    dirs.push(rootDir);
+    mkdirSync(join(rootDir, 'content'));
+    mkdirSync(join(rootDir, 'public'));
+    symlinkSync(join(rootDir, 'public', 'missing'), join(rootDir, 'public', 'robots.txt'));
+    writeFileSync(
+      join(rootDir, 'shipsite.json'),
+      JSON.stringify({ name: 'Example', url: 'https://example.com', template: 'custom', pages: [] }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    expect(() => generateWorkspace({ rootDir, mode: 'build' })).not.toThrow();
+    expect(existsSync(join(rootDir, '.shipsite', 'src', 'app', 'robots.ts'))).toBe(true);
   });
 
   // Server mode only serves a file of public/ at its exact address
