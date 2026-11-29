@@ -1,5 +1,5 @@
 import { join } from 'path';
-import { existsSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, readdirSync, writeFileSync } from 'fs';
 import type { GeneratorContext } from '../types.js';
 
 function buildAnalytics(ctx: GeneratorContext) {
@@ -81,34 +81,39 @@ function buildAnalytics(ctx: GeneratorContext) {
   return { analyticsImports, analyticsHeadComponents, analyticsBodyComponents };
 }
 
-// `export default ...`, `export { Name as default }` or `export { default } from ...`
-const DEFAULT_EXPORT =
-  /^\s*export\s+default\b|\bexport\s*\{(?:[^}]*,)?\s*(?:[\w$]+\s+as\s+default|default)\s*(?:,[^}]*)?\}/m;
+function hasLayoutFile(ctx: GeneratorContext): boolean {
+  return existsSync(join(ctx.rootDir, 'components', 'Layout.tsx'))
+    || existsSync(join(ctx.rootDir, 'components', 'Layout.jsx'));
+}
 
-function findComponent(ctx: GeneratorContext, name: string): string | undefined {
-  return ['tsx', 'jsx']
-    .map((ext) => join(ctx.rootDir, 'components', `${name}.${ext}`))
-    .find((file) => existsSync(file));
+/**
+ * Whether the custom template has a `components/NotFound` file. The name has to
+ * match exactly: macOS would also find `notfound.tsx`, but the import would fail.
+ */
+function hasCustomNotFound(ctx: GeneratorContext): boolean {
+  const componentsDir = join(ctx.rootDir, 'components');
+  if (ctx.config.template !== 'custom' || !existsSync(componentsDir)) return false;
+  return readdirSync(componentsDir).some((file) => file === 'NotFound.tsx' || file === 'NotFound.jsx');
 }
 
 function generateRootNotFound(ctx: GeneratorContext): string {
   const defaultLocale = ctx.config.i18n?.defaultLocale || 'en';
-  const notFoundFile = ctx.config.template === 'custom' ? findComponent(ctx, 'NotFound') : undefined;
-
-  if (!notFoundFile || !DEFAULT_EXPORT.test(readFileSync(notFoundFile, 'utf-8'))) {
-    return `export default function NotFound() {
-  return (
-    <html lang="${defaultLocale}">
+  const plainPage = `    <html lang="${defaultLocale}">
       <body>
         <h1>404 — Page Not Found</h1>
       </body>
-    </html>
+    </html>`;
+
+  if (!hasCustomNotFound(ctx)) {
+    return `export default function NotFound() {
+  return (
+${plainPage}
   );
 }
 `;
   }
 
-  const hasCustomLayout = !!findComponent(ctx, 'Layout');
+  const hasCustomLayout = hasLayoutFile(ctx);
   const layoutImport = hasCustomLayout
     ? `import Layout from '../../../components/Layout';\n`
     : '';
@@ -119,10 +124,25 @@ function generateRootNotFound(ctx: GeneratorContext): string {
         </Layout>`
     : `        ${notFound}`;
 
-  return `${layoutImport}import NotFound from '../../../components/NotFound';
+  return `import type { ComponentType } from 'react';
+${layoutImport}// A namespace import also builds if the file has no default export. A file without
+// any export is not a module for TypeScript, which @ts-ignore allows. The path goes
+// through the .shipsite link: otherwise TypeScript sees such a file twice.
+// @ts-ignore
+import * as NotFoundModule from '../../components/NotFound';
 import '../styles/globals.css';
 
+const { default: NotFound } = NotFoundModule as unknown as {
+  default?: ComponentType<{ locale: string }>;
+};
+
 export default function RootNotFound() {
+  if (!NotFound) {
+    return (
+${plainPage.replace(/^/gm, '  ')}
+    );
+  }
+
   return (
     <html lang="${defaultLocale}" suppressHydrationWarning>
       <body>
@@ -269,7 +289,7 @@ function generateCustomLocaleLayout(ctx: GeneratorContext, analytics: ReturnType
   },`;
   }
 
-  const hasCustomLayout = !!findComponent(ctx, 'Layout');
+  const hasCustomLayout = hasLayoutFile(ctx);
 
   const layoutImport = hasCustomLayout
     ? `import Layout from '../../../../components/Layout';\n`
