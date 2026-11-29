@@ -253,6 +253,14 @@ describe('public files that were replaced', () => {
     expect(message).toContain('Nothing was moved');
   });
 
+  it('stop the move if the other content has the same size', () => {
+    const dir = output(['de.html', 'de/preise.html']);
+    writeFileSync(join(dir, 'de/preise.html'), 'xx/preise.html');
+    expect(readFileSync(join(dir, 'de/preise.html')).length).toBe('de/preise.html'.length);
+
+    expect(failure(dir, output(['de/preise.html']))).toContain('public/de/preise.html');
+  });
+
   it('are all named, and no others', () => {
     const message = replacedMove(
       ['de.html', 'de.txt', 'de/about.html'],

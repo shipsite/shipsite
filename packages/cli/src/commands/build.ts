@@ -35,26 +35,28 @@ export async function build() {
   }
   console.log(`  All content files present`);
 
-  if (isStaticExport('build') && resolveI18n(config).localePrefix === 'always') {
-    console.error(
-      '\n  A static export does not work with i18n.localePrefix "always": canonical links,\n' +
-        '  navigation and sitemap put the default locale at the root, so links would be broken.\n' +
-        '  Use "as-needed" in shipsite.json.',
-    );
-    process.exit(1);
-  }
+  if (isStaticExport('build')) {
+    const { defaultLocale, localePrefix } = resolveI18n(config);
+    if (localePrefix === 'always') {
+      console.error(
+        '\n  A static export does not work with i18n.localePrefix "always": canonical links,\n' +
+          '  navigation and sitemap put the default locale at the root, so links would be broken.\n' +
+          '  Use "as-needed" in shipsite.json.',
+      );
+      process.exit(1);
+    }
 
-  const { defaultLocale } = resolveI18n(config);
-  const pages: { content: string }[] = config.pages || [];
-  const hasDefaultContent = pages.some((page) =>
-    existsSync(join(rootDir, 'content', page.content, `${defaultLocale}.mdx`)),
-  );
-  if (isStaticExport('build') && pages.length > 0 && !hasDefaultContent) {
-    console.error(
-      `\n  No page has content in the default locale "${defaultLocale}", so a static export would\n` +
-        '  have no start page. Check i18n.defaultLocale in shipsite.json and the content files.',
+    const pages: { content: string }[] = config.pages || [];
+    const hasDefaultContent = pages.some((page) =>
+      existsSync(join(rootDir, 'content', page.content, `${defaultLocale}.mdx`)),
     );
-    process.exit(1);
+    if (pages.length > 0 && !hasDefaultContent) {
+      console.error(
+        `\n  No page has content in the default locale "${defaultLocale}", so a static export would\n` +
+          '  have no start page. Check i18n.defaultLocale in shipsite.json and the content files.',
+      );
+      process.exit(1);
+    }
   }
 
   const shipSiteDir = await prepareWorkspace(rootDir, 'build');
