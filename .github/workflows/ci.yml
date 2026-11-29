@@ -71,8 +71,9 @@ jobs:
       - name: Integration test (static export, two languages)
         run: |
           cd packages/cli/test-fixtures/export-site
-          rm -rf .shipsite .next ../export-site-collision
+          rm -rf .shipsite .next ../export-site-collision ../export-site-replaced
           cp -R . ../export-site-collision
+          cp -R . ../export-site-replaced
 
           SHIPSITE_OUTPUT=export node ../../dist/index.js build
 
@@ -84,6 +85,8 @@ jobs:
 
           # A file of public/<default language> keeps its address
           cmp public/de/download.txt .next/de/download.txt
+          # The project's own robots.txt wins over the generated one
+          cmp public/robots.txt .next/robots.txt
           if [ -e .next/download.txt ] || [ -e .next/de.html ] || [ -e .next/de/preise.html ]; then
             echo "ERROR: Wrong files at the root or under the default language"
             exit 1
@@ -110,6 +113,26 @@ jobs:
             exit 1
           fi
 
-          cd .. && rm -rf export-site-collision
+          # A page that replaces a file of public/ stops the build, and nothing moves
+          cd ../export-site-replaced
+          echo 'own file' > public/de/preise.html
+
+          STATUS=0
+          SHIPSITE_OUTPUT=export node ../../dist/index.js build > build.log 2>&1 || STATUS=$?
+          cat build.log
+          if [ "$STATUS" -ne 1 ]; then
+            echo "ERROR: Expected exit code 1, got $STATUS"
+            exit 1
+          fi
+          grep -q 'public/de/preise.html' build.log
+          grep -q 'Nothing was moved' build.log
+          grep -q 'Willkommen' .next/de.html
+          grep -q 'Unsere Preise' .next/de/preise.html
+          if [ -e .next/index.html ]; then
+            echo "ERROR: Files were moved although the build failed"
+            exit 1
+          fi
+
+          cd .. && rm -rf export-site-collision export-site-replaced
           echo "Static export test passed"
 
