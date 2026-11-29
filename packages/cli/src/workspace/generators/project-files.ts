@@ -22,7 +22,9 @@ export function generateProjectFiles(ctx: GeneratorContext): void {
           resolveJsonModule: true,
           isolatedModules: true,
           jsx: 'react-jsx',
-          incremental: true,
+          // TypeScript 7.0 keeps old results after a global declaration changed, so a build
+          // with the cache of an earlier one would miss the type error
+          incremental: false,
           plugins: [{ name: 'next' }],
           paths: {
             '@/*': ['./src/*'],
