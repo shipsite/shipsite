@@ -65,6 +65,10 @@ Keep them short and descriptive. Use imperative mood:
 - `Fix slug resolution for localized blog pages`
 - `Add dark mode tokens to theme generator`
 
+## Releases
+
+A merged pull request tags the next version and starts the release workflow, which publishes the packages to npm. If a release fails, wait a few minutes, then choose "Re-run failed jobs" for that run on GitHub. Packages that npm already has in this version are skipped.
+
 ## Reporting Bugs
 
 Use the [bug report template](https://github.com/shipsite/shipsite/issues/new?template=bug_report.yml). Include your ShipSite version, Node.js version, and steps to reproduce.
