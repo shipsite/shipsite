@@ -16,8 +16,8 @@ const BEGIN_MARKER = '<!-- BEGIN SHIPSITE AUTO-GENERATED - DO NOT EDIT THIS SECT
 const END_MARKER = '<!-- END SHIPSITE AUTO-GENERATED -->';
 
 const WHY_NO =
-  'Never leave out `--no`: an unrelated npm package is also called `shipsite`, and npx would download and run it if ShipSite is not installed in the folder.';
-const CLI_RULE = `**Run the CLI with \`npm run dev\`, \`npm run build\` and \`npm run validate\`, and other commands as \`npx --no shipsite …\`.** ${WHY_NO}`;
+  'Never leave out `--no --`: an unrelated npm package is also called `shipsite`, and npx would download and run it if ShipSite is not installed in the folder.';
+const CLI_RULE = `**Run the CLI with \`npm run dev\`, \`npm run build\` and \`npm run validate\`, and other commands as \`npx --no -- shipsite …\`.** ${WHY_NO} With pnpm, use \`pnpm run …\` and \`pnpm exec shipsite …\`.`;
 
 function resolveComponentsJson(rootDir: string): ComponentsJson | null {
   let searchDir = rootDir;
@@ -384,7 +384,7 @@ allowed-tools:
 - **Styling:** Tailwind CSS v4 (custom styles in \`styles/globals.css\`)
 - **i18n:** next-intl (configure locales in \`shipsite.json\` under \`i18n\`)
 - **Template:** Custom — own layout, components, and styles
-- **CLI:** \`npx --no shipsite\` — start the dev server, build and validate the site, and add pages and blog articles. ${WHY_NO}
+- **CLI:** \`npx --no -- shipsite\` — start the dev server, build and validate the site, and add pages and blog articles. ${WHY_NO}
 
 ## Project Structure
 
@@ -452,7 +452,7 @@ allowed-tools:
 - **Styling:** Tailwind CSS v4 + shadcn/ui design tokens
 - **i18n:** next-intl (configure locales in \`shipsite.json\` under \`i18n\`)
 - **Components:** \`@shipsite.dev/components\` — pre-built marketing, blog & legal components
-- **CLI:** \`npx --no shipsite\` — start the dev server, build and validate the site, and add pages and blog articles. ${WHY_NO}
+- **CLI:** \`npx --no -- shipsite\` — start the dev server, build and validate the site, and add pages and blog articles. ${WHY_NO}
 
 ## Project Structure
 
@@ -619,10 +619,10 @@ ${componentCatalog}
 
 \`\`\`bash
 # Add a new page
-npx --no shipsite add page <name>
+npx --no -- shipsite add page <name>
 
 # Add a blog article
-npx --no shipsite add blog "<title>"
+npx --no -- shipsite add blog "<title>"
 \`\`\`
 
 ## Custom Components
