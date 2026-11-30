@@ -15,6 +15,10 @@ interface ComponentsJson {
 const BEGIN_MARKER = '<!-- BEGIN SHIPSITE AUTO-GENERATED - DO NOT EDIT THIS SECTION -->';
 const END_MARKER = '<!-- END SHIPSITE AUTO-GENERATED -->';
 
+const WHY_NO =
+  'Never leave out `--no`: an unrelated npm package is also called `shipsite`, and npx would download and run it if ShipSite is not installed in the folder.';
+const CLI_RULE = `**Run the CLI with \`npm run dev\`, \`npm run build\` and \`npm run validate\`, and other commands as \`npx --no shipsite …\`.** ${WHY_NO}`;
+
 function resolveComponentsJson(rootDir: string): ComponentsJson | null {
   let searchDir = rootDir;
   for (let i = 0; i < 10; i++) {
@@ -148,6 +152,7 @@ author: default
 4. **Use straight quotes only** — curly/typographic quotes break MDX parsing.
 5. **Custom components in \`components/\`** are the building blocks for your pages.
 6. **Match the existing language** — when editing content, match the language already used in that file.
+7. ${CLI_RULE}
 `;
 }
 
@@ -302,6 +307,7 @@ ${componentCatalog}
 6. **Use straight quotes only** — curly/typographic quotes (\u201C \u201D \u2018 \u2019) break MDX parsing. Always use straight quotes (" ').
 7. **Anchor links** — all section-level components accept an optional \`id\` prop for anchor navigation (e.g. \`<FAQ id="faq">\` enables \`#faq\` links). Do not wrap components in extra \`<div id="...">\` elements.
 8. **Match the existing language** — when editing or adding content (labels, descriptions, placeholders, options), always match the language already used in that file. If the form labels are in German, new fields must also be in German. Never mix languages within a file.
+9. ${CLI_RULE}
 `;
 }
 
@@ -378,7 +384,7 @@ allowed-tools:
 - **Styling:** Tailwind CSS v4 (custom styles in \`styles/globals.css\`)
 - **i18n:** next-intl (configure locales in \`shipsite.json\` under \`i18n\`)
 - **Template:** Custom — own layout, components, and styles
-- **CLI:** \`npx shipsite\` — scaffold pages, blog posts, and manage the workspace
+- **CLI:** \`npx --no shipsite\` — scaffold pages, blog posts, and manage the workspace. ${WHY_NO}
 
 ## Project Structure
 
@@ -446,7 +452,7 @@ allowed-tools:
 - **Styling:** Tailwind CSS v4 + shadcn/ui design tokens
 - **i18n:** next-intl (configure locales in \`shipsite.json\` under \`i18n\`)
 - **Components:** \`@shipsite.dev/components\` — pre-built marketing, blog & legal components
-- **CLI:** \`npx shipsite\` — scaffold pages, blog posts, and manage the workspace
+- **CLI:** \`npx --no shipsite\` — scaffold pages, blog posts, and manage the workspace. ${WHY_NO}
 
 ## Project Structure
 
@@ -613,13 +619,13 @@ ${componentCatalog}
 
 \`\`\`bash
 # Add a new page
-npx shipsite add page
+npx --no shipsite add page
 
 # Add a blog (index + article page)
-npx shipsite add blog
+npx --no shipsite add blog
 
 # Regenerate workspace after shipsite.json changes
-npx shipsite generate
+npx --no shipsite generate
 \`\`\`
 
 ## Custom Components

@@ -20,7 +20,7 @@ allowed-tools:
 - **Styling:** Tailwind CSS v4 + shadcn/ui design tokens
 - **i18n:** next-intl (configure locales in `shipsite.json` under `i18n`)
 - **Components:** `@shipsite.dev/components` — pre-built marketing, blog & legal components
-- **CLI:** `npx shipsite` — scaffold pages, blog posts, and manage the workspace
+- **CLI:** `npx --no shipsite` — scaffold pages, blog posts, and manage the workspace. Never leave out `--no`: an unrelated npm package is also called `shipsite`, and npx would download and run it if ShipSite is not installed in the folder.
 
 ## Project Structure
 
@@ -236,13 +236,13 @@ description: "How we handle your data."
 
 ```bash
 # Add a new page
-npx shipsite add page
+npx --no shipsite add page
 
 # Add a blog (index + article page)
-npx shipsite add blog
+npx --no shipsite add blog
 
 # Regenerate workspace after shipsite.json changes
-npx shipsite generate
+npx --no shipsite generate
 ```
 
 ## Custom Components

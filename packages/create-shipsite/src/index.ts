@@ -144,7 +144,7 @@ async function main() {
   }
 
   p.note(
-    [`cd ${projectName}`, 'npx shipsite dev'].join('\n'),
+    [`cd ${projectName}`, 'npm run dev'].join('\n'),
     'Next steps',
   );
 
