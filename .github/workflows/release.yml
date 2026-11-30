@@ -63,6 +63,8 @@ jobs:
               const fs = require('fs');
               const p = JSON.parse(fs.readFileSync('$pkg/package.json', 'utf-8'));
               p.version = '${{ env.VERSION }}';
+              // A CLI must not install the core of a newer release line
+              if (p.dependencies?.['@shipsite.dev/core']) p.dependencies['@shipsite.dev/core'] = '^${{ env.VERSION }}';
               fs.writeFileSync('$pkg/package.json', JSON.stringify(p, null, 2) + '\n');
             "
           done
