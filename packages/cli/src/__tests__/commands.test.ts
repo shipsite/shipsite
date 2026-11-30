@@ -202,3 +202,29 @@ describe('shipsite dev', () => {
     expect(close(code, signal)).toBe(expected);
   });
 });
+
+describe('the Next.js that build and dev start', () => {
+  beforeEach(() => {
+    vi.stubEnv('SHIPSITE_OUTPUT', '');
+    writeConfig();
+  });
+
+  it.each([
+    ['build', build],
+    ['dev', dev],
+  ] as const)('is never installed by %s', async (name, run) => {
+    await run();
+
+    expect(spawn).toHaveBeenCalledWith('npx', ['--no', 'next', name], expect.anything());
+    expect(errors.join('\n')).toContain('`next` is not installed in this project');
+  });
+
+  it('is the one of the project if there is one', async () => {
+    write('node_modules/.bin/next');
+    await build();
+
+    const next = join(rootDir, 'node_modules', '.bin', 'next');
+    expect(spawn).toHaveBeenCalledWith(next, ['build'], expect.anything());
+    expect(errors).toEqual([]);
+  });
+});

@@ -3,7 +3,8 @@ import { existsSync } from 'fs';
 
 /**
  * Resolve the next binary path by walking up from rootDir.
- * Returns the absolute path to the next binary, or falls back to 'npx'.
+ * Returns the absolute path to the next binary, or falls back to `npx --no`, which
+ * runs a Next.js that is already on the machine and never installs one.
  */
 export function resolveNextBin(rootDir: string): { command: string; args: string[] } {
   let searchDir = rootDir;
@@ -16,5 +17,8 @@ export function resolveNextBin(rootDir: string): { command: string; args: string
     if (parent === searchDir) break;
     searchDir = parent;
   }
-  return { command: 'npx', args: ['next'] };
+  console.error(
+    '  `next` is not installed in this project: add it to package.json if it is missing, and run `npm install`.',
+  );
+  return { command: 'npx', args: ['--no', 'next'] };
 }
