@@ -15,7 +15,7 @@ npm run build
 
 ```bash
 cd examples/minimal
-npx shipsite dev
+npm run dev
 ```
 
 ### Running tests
@@ -41,7 +41,7 @@ examples/
 1. Fork the repo and create a branch from `main`
 2. Make your changes
 3. Run `npm test` to verify unit tests pass
-4. Run `cd examples/minimal && npx shipsite build` to verify the full build works
+4. Run `cd examples/minimal && npm run build` to verify the full build works
 5. Open a pull request
 
 ## Code Style

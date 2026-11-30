@@ -26,7 +26,7 @@
 npx create-shipsite@latest my-website
 cd my-website
 npm install
-npx shipsite dev
+npm run dev
 ```
 
 Your site is running at `http://localhost:3000`.
@@ -142,7 +142,7 @@ Or self-host anywhere:
 ### Static export
 
 ```bash
-SHIPSITE_OUTPUT=export npx shipsite build
+SHIPSITE_OUTPUT=export npm run build
 ```
 
 The static site is written to `.next/` in your project root. Upload that folder to any static host. The pages of the default language are at the root (`/`, `/pricing`), other languages keep their prefix (`/de/preise`). Files in `public/` keep their address; a file there with the same address as a page stops the build. Your own `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt` in `public/` are used as they are instead of the generated ones. `localePrefix: "always"` does not work with a static export; use `as-needed`.
@@ -154,12 +154,14 @@ Pages are written as `pricing.html`, so the host has to serve `/pricing` from th
 ## CLI commands
 
 ```bash
-npx shipsite dev          # Development
-npx shipsite build        # Production build
-npx shipsite validate     # Quality check
-npx shipsite add page     # New page
-npx shipsite add blog     # New blog post
+npm run dev                    # Development
+npm run build                  # Production build
+npm run validate               # Quality check
+npx --no shipsite add page     # New page
+npx --no shipsite add blog     # New blog post
 ```
+
+Never leave out `--no`: an unrelated npm package is also called `shipsite`, and npx would download and run it if ShipSite is not installed in the folder.
 
 ---
 

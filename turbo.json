@@ -13,6 +13,17 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "@shipsite.dev/cli#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../../README.md",
+        "../../CONTRIBUTING.md",
+        "../../skills/shipsite/SKILL.md",
+        "../components/components.json",
+        "../create-shipsite/src/**"
+      ]
+    },
     "lint": {},
     "clean": {
       "cache": false
