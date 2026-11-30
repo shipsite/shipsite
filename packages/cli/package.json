@@ -14,7 +14,7 @@
     "dist/"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node -e \"require('fs').chmodSync('dist/index.js', 0o755)\"",
     "dev": "tsc --watch",
     "clean": "rm -rf dist",
     "postinstall": "node -e \"import('./dist/postinstall.js').catch(()=>{})\"",
