@@ -25,7 +25,9 @@
         "../../.github/workflows/release.yml",
         "../core/package.json",
         "../components/package.json",
-        "../create-shipsite/package.json"
+        "../create-shipsite/package.json",
+        "../core/shipsite.schema.json",
+        "../../examples/minimal/package.json"
       ]
     },
     "create-shipsite#test": {
