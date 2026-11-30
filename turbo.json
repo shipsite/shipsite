@@ -23,6 +23,7 @@
         "../components/components.json",
         "../create-shipsite/src/**",
         "../../.github/workflows/release.yml",
+        "../../.github/scripts/publish.sh",
         "../core/package.json",
         "../components/package.json",
         "../create-shipsite/package.json",

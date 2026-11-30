@@ -70,11 +70,11 @@ jobs:
           done
 
       - name: Publish @shipsite.dev/core
-        run: npm publish --provenance --access public
+        run: bash ../../.github/scripts/publish.sh
         working-directory: packages/core
 
       - name: Publish @shipsite.dev/components
-        run: npm publish --provenance --access public
+        run: bash ../../.github/scripts/publish.sh
         working-directory: packages/components
 
       - name: Wait until npm serves the new core and components
@@ -90,9 +90,9 @@ jobs:
           done
 
       - name: Publish @shipsite.dev/cli
-        run: npm publish --provenance --access public
+        run: bash ../../.github/scripts/publish.sh
         working-directory: packages/cli
 
       - name: Publish create-shipsite
-        run: npm publish --provenance --access public
+        run: bash ../../.github/scripts/publish.sh
         working-directory: packages/create-shipsite
