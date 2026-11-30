@@ -384,7 +384,7 @@ allowed-tools:
 - **Styling:** Tailwind CSS v4 (custom styles in \`styles/globals.css\`)
 - **i18n:** next-intl (configure locales in \`shipsite.json\` under \`i18n\`)
 - **Template:** Custom — own layout, components, and styles
-- **CLI:** \`npx --no shipsite\` — scaffold pages, blog posts, and manage the workspace. ${WHY_NO}
+- **CLI:** \`npx --no shipsite\` — start the dev server, build and validate the site, and add pages and blog articles. ${WHY_NO}
 
 ## Project Structure
 
@@ -452,7 +452,7 @@ allowed-tools:
 - **Styling:** Tailwind CSS v4 + shadcn/ui design tokens
 - **i18n:** next-intl (configure locales in \`shipsite.json\` under \`i18n\`)
 - **Components:** \`@shipsite.dev/components\` — pre-built marketing, blog & legal components
-- **CLI:** \`npx --no shipsite\` — scaffold pages, blog posts, and manage the workspace. ${WHY_NO}
+- **CLI:** \`npx --no shipsite\` — start the dev server, build and validate the site, and add pages and blog articles. ${WHY_NO}
 
 ## Project Structure
 
@@ -619,13 +619,10 @@ ${componentCatalog}
 
 \`\`\`bash
 # Add a new page
-npx --no shipsite add page
+npx --no shipsite add page <name>
 
-# Add a blog (index + article page)
-npx --no shipsite add blog
-
-# Regenerate workspace after shipsite.json changes
-npx --no shipsite generate
+# Add a blog article
+npx --no shipsite add blog "<title>"
 \`\`\`
 
 ## Custom Components
