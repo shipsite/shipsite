@@ -37,6 +37,12 @@ interface PricingSectionClientProps {
   rows: { type: 'category' | 'row'; props: ComparisonRowProps | ComparisonCategoryProps }[];
 }
 
+// Radix tabs focuses a trigger on mouse down, which shows the ring of the keyboard after a click.
+// Focusing it first prevents that, only for the clicks that select: a focused trigger selects too.
+function focusWithoutRing(event: React.MouseEvent<HTMLButtonElement>) {
+  if (event.button === 0 && !event.ctrlKey) event.currentTarget.focus({ focusVisible: false });
+}
+
 export function PricingSectionClient({ id, title, description, monthlyLabel = 'Monthly', yearlyLabel = 'Yearly', mostPopularLabel = 'Most Popular', plans, rows }: PricingSectionClientProps) {
   const [isYearly, setIsYearly] = useState(false);
 
@@ -56,12 +62,14 @@ export function PricingSectionClient({ id, title, description, monthlyLabel = 'M
               <TabsPrimitive.List className="inline-flex rounded-full glass-1 p-1 gap-1">
                 <TabsPrimitive.Trigger
                   value="monthly"
+                  onMouseDown={focusWithoutRing}
                   className="rounded-full px-5 py-2 text-sm font-medium text-muted-foreground transition-all hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   {monthlyLabel}
                 </TabsPrimitive.Trigger>
                 <TabsPrimitive.Trigger
                   value="yearly"
+                  onMouseDown={focusWithoutRing}
                   className="rounded-full px-5 py-2 text-sm font-medium text-muted-foreground transition-all hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   {yearlyLabel}
