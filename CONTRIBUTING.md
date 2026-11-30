@@ -8,7 +8,8 @@ Thanks for your interest in contributing! Here's how to get started.
 git clone https://github.com/shipsite/shipsite.git
 cd shipsite
 npm install
-npm run build
+npm run build -- --filter='./packages/*'
+npm install   # links the `shipsite` command for the example, which needs the built CLI
 ```
 
 ### Running the dev server
