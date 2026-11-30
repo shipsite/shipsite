@@ -21,7 +21,11 @@
         "../../CONTRIBUTING.md",
         "../../skills/shipsite/SKILL.md",
         "../components/components.json",
-        "../create-shipsite/src/**"
+        "../create-shipsite/src/**",
+        "../../.github/workflows/release.yml",
+        "../core/package.json",
+        "../components/package.json",
+        "../create-shipsite/package.json"
       ]
     },
     "lint": {},

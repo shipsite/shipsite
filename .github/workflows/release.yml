@@ -77,6 +77,18 @@ jobs:
         run: npm publish --provenance --access public
         working-directory: packages/components
 
+      - name: Wait until npm serves the new core and components
+        run: |
+          : "${VERSION:?is not set}"
+          for pkg in core components; do
+            for i in $(seq 1 120); do
+              [ "$(npm view "@shipsite.dev/$pkg@$VERSION" version --prefer-online 2>/dev/null)" = "$VERSION" ] && continue 2
+              sleep 10
+            done
+            echo "ERROR: npm does not serve @shipsite.dev/$pkg@$VERSION yet"
+            exit 1
+          done
+
       - name: Publish @shipsite.dev/cli
         run: npm publish --provenance --access public
         working-directory: packages/cli
