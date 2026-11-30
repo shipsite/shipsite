@@ -21,13 +21,23 @@ const sources = [
   'packages/create-shipsite/src/scaffold.ts',
 ];
 
+const read = (file: string) => readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf-8');
+
+// The commands the CLI really has: the cases of the switch in its entry point
+const commands = [...read('packages/cli/src/index.ts').matchAll(/case '([^']+)':/g)].map((match) => match[1]);
+
+function unknownCommands(text: string): string[] {
+  const used = text.matchAll(/(?<![\w@./-])shipsite[ \t]+([a-z][\w-]*)/g);
+  return [...used].map((match) => match[1]).filter((command) => !commands.includes(command));
+}
+
 const dirs: string[] = [];
 
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('npx calls of the CLI', () => {
+describe('calls of the CLI', () => {
   it.each(['npx shipsite build', 'npx -y shipsite build', 'npx shipsite@latest dev', 'Run npx shipsite.'])(
     'are found in %j',
     (text) => {
@@ -43,10 +53,19 @@ describe('npx calls of the CLI', () => {
   );
 
   it.each(sources)('all have --no in %s', (source) => {
-    expect(unsafeCalls(readFileSync(new URL(`../../../${source}`, import.meta.url), 'utf-8'))).toEqual([]);
+    expect(unsafeCalls(read(source))).toEqual([]);
   });
 
-  it.each(['custom', 'shipsite'])('all have --no in the AI instructions of the %s template', (template) => {
+  it('only name commands the CLI has, as found in its entry point', () => {
+    expect(commands).toEqual(expect.arrayContaining(['dev', 'build', 'add', 'validate']));
+    expect(unknownCommands('npx --no shipsite generate, then shipsite build')).toEqual(['generate']);
+  });
+
+  it.each(sources)('only name commands the CLI has in %s', (source) => {
+    expect(unknownCommands(read(source))).toEqual([]);
+  });
+
+  it.each(['custom', 'shipsite'])('are safe and exist in the AI instructions of the %s template', (template) => {
     const rootDir = mkdtempSync(join(tmpdir(), 'shipsite-npx-'));
     dirs.push(rootDir);
     generateAiConfig({
@@ -64,6 +83,7 @@ describe('npx calls of the CLI', () => {
     for (const file of files) {
       const text = readFileSync(join(rootDir, file), 'utf-8');
       expect(unsafeCalls(text), file).toEqual([]);
+      expect(unknownCommands(text), file).toEqual([]);
       expect(text, file).toContain('Never leave out `--no`');
     }
   });

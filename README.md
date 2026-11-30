@@ -154,11 +154,11 @@ Pages are written as `pricing.html`, so the host has to serve `/pricing` from th
 ## CLI commands
 
 ```bash
-npm run dev                    # Development
-npm run build                  # Production build
-npm run validate               # Quality check
-npx --no shipsite add page     # New page
-npx --no shipsite add blog     # New blog post
+npm run dev                              # Development
+npm run build                            # Production build
+npm run validate                         # Quality check
+npx --no shipsite add page <name>        # New page
+npx --no shipsite add blog "<title>"     # New blog article
 ```
 
 Never leave out `--no`: an unrelated npm package is also called `shipsite`, and npx would download and run it if ShipSite is not installed in the folder.
