@@ -53,10 +53,12 @@ describe.each(templates)('a new %s project', (template) => {
     expect(Object.keys(devDependencies).sort()).toEqual(DEV_DEPENDENCIES);
   });
 
-  // With `incremental`, TypeScript 7.0 can miss a type error after a global declaration changed
+  // With `incremental`, which `composite` turns on too, TypeScript 7.0 can miss a type error after
+  // a global declaration changed
   it('does not turn on incremental type checks', () => {
-    const tsconfig = files(template).get('tsconfig.json');
-    expect(JSON.parse(tsconfig ?? '{}').compilerOptions?.incremental).toBeUndefined();
+    const { compilerOptions } = JSON.parse(files(template).get('tsconfig.json') ?? '{}');
+    expect(compilerOptions?.incremental).toBeUndefined();
+    expect(compilerOptions?.composite).toBeUndefined();
   });
 });
 
