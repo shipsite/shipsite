@@ -1,7 +1,7 @@
 {
   "name": "create-shipsite",
   "version": "0.2.47",
-  "repository": { "type": "git", "url": "https://github.com/shipsite/shipsite", "directory": "packages/create-shipsite" },
+  "repository": { "type": "git", "url": "git+https://github.com/shipsite/shipsite.git", "directory": "packages/create-shipsite" },
   "type": "module",
   "exports": {
     ".": {
@@ -13,7 +13,7 @@
     }
   },
   "bin": {
-    "create-shipsite": "./dist/index.js"
+    "create-shipsite": "dist/index.js"
   },
   "files": [
     "dist/"
