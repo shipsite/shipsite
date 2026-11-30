@@ -10,6 +10,7 @@ import { dev } from '../commands/dev';
 vi.mock('child_process', () => ({ spawn: vi.fn() }));
 vi.mock('../workspace/index.js', () => ({ prepareWorkspace: vi.fn(async () => '.shipsite') }));
 
+let tempDir: string;
 let rootDir: string;
 let child: EventEmitter;
 let errors: string[];
@@ -23,7 +24,8 @@ class Exit extends Error {
 }
 
 beforeEach(() => {
-  rootDir = mkdtempSync(join(tmpdir(), 'shipsite-commands-'));
+  tempDir = mkdtempSync(join(tmpdir(), 'shipsite-commands-'));
+  rootDir = tempDir;
   child = new EventEmitter();
   errors = [];
   messages = [];
@@ -43,7 +45,7 @@ afterEach(() => {
   }
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  rmSync(rootDir, { recursive: true, force: true });
+  rmSync(tempDir, { recursive: true, force: true });
 });
 
 function write(file: string, content = file): void {
@@ -206,6 +208,9 @@ describe('shipsite dev', () => {
 describe('the Next.js that build and dev start', () => {
   beforeEach(() => {
     vi.stubEnv('SHIPSITE_OUTPUT', '');
+    // Deeper than the search goes up, so that it never finds a Next.js of this machine
+    rootDir = join(tempDir, ...'abcdefghijk');
+    vi.mocked(process.cwd).mockReturnValue(rootDir);
     writeConfig();
   });
 
@@ -215,7 +220,7 @@ describe('the Next.js that build and dev start', () => {
   ] as const)('is never installed by %s', async (name, run) => {
     await run();
 
-    expect(spawn).toHaveBeenCalledWith('npx', ['--no', 'next', name], expect.anything());
+    expect(spawn).toHaveBeenCalledWith('npx', ['--no', '--', 'next', name], expect.anything());
     expect(errors.join('\n')).toContain('`next` is not installed in this project');
   });
 
@@ -224,6 +229,16 @@ describe('the Next.js that build and dev start', () => {
     await build();
 
     const next = join(rootDir, 'node_modules', '.bin', 'next');
+    expect(spawn).toHaveBeenCalledWith(next, ['build'], expect.anything());
+    expect(errors).toEqual([]);
+  });
+
+  it('is also found in a folder above the project', async () => {
+    // As in a workspace, where the packages are installed at its root
+    write('../../../node_modules/.bin/next');
+    await build();
+
+    const next = join(rootDir, '..', '..', '..', 'node_modules', '.bin', 'next');
     expect(spawn).toHaveBeenCalledWith(next, ['build'], expect.anything());
     expect(errors).toEqual([]);
   });
